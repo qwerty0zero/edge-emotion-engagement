@@ -1,15 +1,18 @@
 import { EmotionClient } from "./emotionClient";
+import { loadModelMeta } from "./modelMeta";
 import type {
   BackendProvider,
   GoldenSamplesFile,
-  ModelMeta,
   ParityRow,
   WarmupProgress,
 } from "./types";
 
+export { loadModelMeta };
+
 export interface ParitySuiteOptions {
   readonly backends?: readonly BackendProvider[];
   readonly warmupIterations?: number;
+  readonly signal?: AbortSignal;
   readonly onEnvironment?: (info: string) => void;
   readonly onRow?: (
     row: ParityRow,
@@ -36,17 +39,30 @@ const decodeBase64PngToImageData = async (
   }
   const blob = new Blob([bytes], { type: "image/png" });
   const bitmap = await createImageBitmap(blob);
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  if (!ctx) {
+  try {
+    if (typeof OffscreenCanvas !== "undefined") {
+      const canvas = new OffscreenCanvas(width, height);
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      if (!ctx) {
+        throw new Error(
+          "Failed to create 2D OffscreenCanvas context for PNG decode",
+        );
+      }
+      ctx.drawImage(bitmap, 0, 0, width, height);
+      return ctx.getImageData(0, 0, width, height);
+    }
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    if (!ctx) {
+      throw new Error("Failed to create 2D canvas context for PNG decode");
+    }
+    ctx.drawImage(bitmap, 0, 0, width, height);
+    return ctx.getImageData(0, 0, width, height);
+  } finally {
     bitmap.close();
-    throw new Error("Failed to create 2D canvas context for PNG decode");
   }
-  ctx.drawImage(bitmap, 0, 0, width, height);
-  bitmap.close();
-  return ctx.getImageData(0, 0, width, height);
 };
 
 const argmax = (values: readonly number[]): number => {
@@ -60,14 +76,6 @@ const argmax = (values: readonly number[]): number => {
     }
   }
   return bestIdx;
-};
-
-export const loadModelMeta = async (): Promise<ModelMeta> => {
-  const res = await fetch("/models/model_meta.json");
-  if (!res.ok) {
-    throw new Error(`Failed to fetch model_meta.json: HTTP ${res.status}`);
-  }
-  return (await res.json()) as ModelMeta;
 };
 
 export const loadGoldenSamples = async (): Promise<GoldenSamplesFile> => {
@@ -108,7 +116,9 @@ export const runParitySuite = async (
 
   try {
     for (const modelEntry of meta.models) {
+      if (options.signal?.aborted) break;
       for (const requestedBackend of backends) {
+        if (options.signal?.aborted) break;
         let row: ParityRow;
         try {
           const loadInfo = await client.loadModel(
@@ -132,6 +142,7 @@ export const runParitySuite = async (
           let top1Matches = 0;
 
           for (let i = 0; i < golden.samples.length; i += 1) {
+            if (options.signal?.aborted) break;
             const sample = golden.samples[i];
             const imageData = decodedSamples[i];
             if (!sample || !imageData) continue;
@@ -149,6 +160,8 @@ export const runParitySuite = async (
               if (diff > maxDiff) maxDiff = diff;
             }
           }
+
+          if (options.signal?.aborted) break;
 
           const meanInferMs = totalInferMs / golden.samples.length;
           row = {
@@ -194,6 +207,11 @@ export const runParitySuite = async (
         collected.push(row);
         options.onRow?.(row, [...collected]);
       }
+      if (options.signal?.aborted) break;
+    }
+
+    if (options.signal?.aborted) {
+      return collected;
     }
 
     console.table(

@@ -24,6 +24,18 @@ let currentSession: ort.InferenceSession | null = null;
 let currentMeta: ModelMeta | null = null;
 let activeBackend: BackendProvider = "wasm";
 
+const DEFAULT_IMAGE_SIZE = 224;
+let preprocessBuffer = new Float32Array(
+  3 * DEFAULT_IMAGE_SIZE * DEFAULT_IMAGE_SIZE,
+);
+
+const getPreprocessBuffer = (length: number): Float32Array => {
+  if (preprocessBuffer.length !== length) {
+    preprocessBuffer = new Float32Array(length);
+  }
+  return preprocessBuffer;
+};
+
 const postResponse = (message: WorkerResponse): void => {
   self.postMessage(message);
 };
@@ -43,13 +55,14 @@ const releaseCurrentSession = async (): Promise<void> => {
 };
 
 const preprocessImageData = (
-  pixels: Uint8ClampedArray,
+  pixels: Uint8ClampedArray | Uint8Array,
+  channels: 3 | 4,
   width: number,
   height: number,
   meta: ModelMeta,
 ): Float32Array => {
   const area = width * height;
-  const output = new Float32Array(3 * area);
+  const output = getPreprocessBuffer(3 * area);
   const [meanR, meanG, meanB] = meta.mean;
   const [stdR, stdG, stdB] = meta.std;
 
@@ -57,7 +70,7 @@ const preprocessImageData = (
   const bOffset = area * 2;
 
   for (let i = 0; i < area; i += 1) {
-    const px = i * 4;
+    const px = i * channels;
     output[i] = ((pixels[px] ?? 0) / 255 - meanR) / stdR;
     output[gOffset + i] = ((pixels[px + 1] ?? 0) / 255 - meanG) / stdG;
     output[bOffset + i] = ((pixels[px + 2] ?? 0) / 255 - meanB) / stdB;
@@ -90,7 +103,8 @@ const runWarmup = async (
 ): Promise<number> => {
   if (warmupIterations <= 0) return 0;
 
-  const dummyData = new Float32Array(3 * imageSize * imageSize);
+  const dummyData = getPreprocessBuffer(3 * imageSize * imageSize);
+  dummyData.fill(0);
   const dummyTensor = new ort.Tensor("float32", dummyData, [
     1,
     3,
@@ -101,9 +115,15 @@ const runWarmup = async (
   const warmupStart = performance.now();
   try {
     for (let i = 1; i <= warmupIterations; i += 1) {
-      const outputs = await session.run({ input: dummyTensor });
-      for (const tensor of Object.values(outputs)) {
-        tensor.dispose();
+      let outputs: ort.InferenceSession.OnnxValueMapType | null = null;
+      try {
+        outputs = await session.run({ input: dummyTensor });
+      } finally {
+        if (outputs !== null) {
+          for (const tensor of Object.values(outputs)) {
+            tensor.dispose();
+          }
+        }
       }
       postResponse({
         type: "warmupProgress",
@@ -195,7 +215,8 @@ const loadModel = async (
 };
 
 const runInference = async (
-  pixels: Uint8ClampedArray,
+  pixels: Uint8ClampedArray | Uint8Array,
+  channels: 3 | 4,
   width: number,
   height: number,
 ): Promise<Extract<WorkerResponse, { type: "prediction" }>["result"]> => {
@@ -204,7 +225,13 @@ const runInference = async (
   }
 
   const prepStart = performance.now();
-  const inputData = preprocessImageData(pixels, width, height, currentMeta);
+  const inputData = preprocessImageData(
+    pixels,
+    channels,
+    width,
+    height,
+    currentMeta,
+  );
   const preprocessMs = performance.now() - prepStart;
 
   const inputTensor = new ort.Tensor("float32", inputData, [
@@ -214,26 +241,34 @@ const runInference = async (
     width,
   ]);
 
-  const inferStart = performance.now();
-  const outputs = await currentSession.run({ input: inputTensor });
-  const inferenceMs = performance.now() - inferStart;
+  let outputs: ort.InferenceSession.OnnxValueMapType | null = null;
+  let inferenceMs = 0;
+  let probs: number[];
 
-  const logitsTensor = outputs.logits;
-  if (!logitsTensor) {
+  try {
+    const inferStart = performance.now();
+    outputs = await currentSession.run({ input: inputTensor });
+    inferenceMs = performance.now() - inferStart;
+
+    const logitsTensor = outputs.logits;
+    if (!logitsTensor) {
+      throw new Error('ONNX output "logits" not found');
+    }
+
+    const logitsRaw = logitsTensor.data;
+    if (!(logitsRaw instanceof Float32Array)) {
+      throw new Error("Expected Float32Array logits output");
+    }
+
+    probs = softmax(logitsRaw);
+  } finally {
     inputTensor.dispose();
-    throw new Error('ONNX output "logits" not found');
+    if (outputs !== null) {
+      for (const tensor of Object.values(outputs)) {
+        tensor.dispose();
+      }
+    }
   }
-
-  const logitsRaw = logitsTensor.data;
-  if (!(logitsRaw instanceof Float32Array)) {
-    inputTensor.dispose();
-    logitsTensor.dispose();
-    throw new Error("Expected Float32Array logits output");
-  }
-
-  const probs = softmax(logitsRaw);
-  inputTensor.dispose();
-  logitsTensor.dispose();
 
   let topIndex = 0;
   let topProb = -1;
@@ -276,8 +311,19 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>): Promise<void> => {
       return;
     }
     if (msg.type === "infer") {
-      const result = await runInference(msg.pixels, msg.width, msg.height);
+      const result = await runInference(
+        msg.pixels,
+        msg.channels,
+        msg.width,
+        msg.height,
+      );
       postResponse({ type: "prediction", requestId: msg.requestId, result });
+      return;
+    }
+    if (msg.type === "release") {
+      await releaseCurrentSession();
+      currentMeta = null;
+      postResponse({ type: "released", requestId: msg.requestId });
     }
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : String(error);

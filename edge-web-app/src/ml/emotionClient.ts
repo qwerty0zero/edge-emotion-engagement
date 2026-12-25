@@ -4,11 +4,18 @@ import type {
   LoadModelOptions,
   ModelId,
   ModelMeta,
+  RgbFrame,
   WarmupProgress,
   WorkerLoadResult,
   WorkerRequest,
   WorkerResponse,
 } from "./types";
+
+export type EmotionInputFrame = ImageData | RgbFrame;
+
+export interface PredictOptions {
+  readonly transfer?: boolean;
+}
 
 const DEFAULT_WARMUP_ITERATIONS = 10;
 
@@ -23,12 +30,21 @@ interface PendingInference {
   reject: (reason: Error) => void;
 }
 
+interface PendingRelease {
+  resolve: () => void;
+  reject: (reason: Error) => void;
+}
+
+const isImageData = (frame: EmotionInputFrame): frame is ImageData =>
+  "data" in frame;
+
 export class EmotionClient {
   private readonly worker: Worker;
   private nextRequestId = 1;
   private busy = false;
   private readonly pendingLoads = new Map<number, PendingLoad>();
   private readonly pendingInferences = new Map<number, PendingInference>();
+  private readonly pendingReleases = new Map<number, PendingRelease>();
 
   constructor() {
     this.worker = new Worker(new URL("./emotionWorker.ts", import.meta.url), {
@@ -67,6 +83,12 @@ export class EmotionClient {
       pending?.resolve(msg.result);
       return;
     }
+    if (msg.type === "released") {
+      const pending = this.pendingReleases.get(msg.requestId);
+      this.pendingReleases.delete(msg.requestId);
+      pending?.resolve();
+      return;
+    }
     if (msg.type === "error") {
       this.busy = false;
       const err = new Error(msg.message);
@@ -80,6 +102,12 @@ export class EmotionClient {
       if (inferPending) {
         this.pendingInferences.delete(msg.requestId);
         inferPending.reject(err);
+        return;
+      }
+      const releasePending = this.pendingReleases.get(msg.requestId);
+      if (releasePending) {
+        this.pendingReleases.delete(msg.requestId);
+        releasePending.reject(err);
       }
     }
   }
@@ -87,8 +115,10 @@ export class EmotionClient {
   private rejectAll(err: Error): void {
     for (const pending of this.pendingLoads.values()) pending.reject(err);
     for (const pending of this.pendingInferences.values()) pending.reject(err);
+    for (const pending of this.pendingReleases.values()) pending.reject(err);
     this.pendingLoads.clear();
     this.pendingInferences.clear();
+    this.pendingReleases.clear();
   }
 
   async loadModel(
@@ -125,26 +155,51 @@ export class EmotionClient {
 
   async predict(imageData: ImageData): Promise<EmotionPrediction | null> {
     if (this.busy) return null;
-    return this.predictStrict(imageData);
+    return this.predictStrict(imageData, { transfer: true });
   }
 
-  async predictStrict(imageData: ImageData): Promise<EmotionPrediction> {
+  async predictStrict(
+    frame: EmotionInputFrame,
+    options: PredictOptions = {},
+  ): Promise<EmotionPrediction> {
     if (this.busy) {
       throw new Error("EmotionClient is already running an inference");
     }
     this.busy = true;
     const requestId = this.nextRequestId++;
-    const pixelsCopy = new Uint8ClampedArray(imageData.data);
+    const pixels = isImageData(frame) ? frame.data : frame.pixels;
+    const channels: 3 | 4 = isImageData(frame) ? 4 : 3;
     const payload: WorkerRequest = {
       type: "infer",
       requestId,
-      pixels: pixelsCopy,
-      width: imageData.width,
-      height: imageData.height,
+      pixels,
+      channels,
+      width: frame.width,
+      height: frame.height,
     };
+    const canTransfer =
+      options.transfer === true &&
+      pixels.byteOffset === 0 &&
+      pixels.byteLength === pixels.buffer.byteLength;
     return new Promise<EmotionPrediction>((resolve, reject) => {
       this.pendingInferences.set(requestId, { resolve, reject });
-      this.worker.postMessage(payload, [pixelsCopy.buffer]);
+      if (canTransfer) {
+        this.worker.postMessage(payload, [pixels.buffer]);
+      } else {
+        this.worker.postMessage(payload);
+      }
+    });
+  }
+
+  async releaseSession(): Promise<void> {
+    const requestId = this.nextRequestId++;
+    const payload: WorkerRequest = {
+      type: "release",
+      requestId,
+    };
+    return new Promise<void>((resolve, reject) => {
+      this.pendingReleases.set(requestId, { resolve, reject });
+      this.worker.postMessage(payload);
     });
   }
 

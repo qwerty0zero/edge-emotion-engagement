@@ -1,7 +1,6 @@
-import {
+import type {
   FaceLandmarker,
-  FilesetResolver,
-  type NormalizedLandmark,
+  NormalizedLandmark,
 } from "@mediapipe/tasks-vision";
 
 import type {
@@ -9,6 +8,7 @@ import type {
   FaceDetectionResult,
   HeadPose,
   NormalizedPoint,
+  RgbFrame,
 } from "./types";
 
 const MEDIAPIPE_WASM_PATH = "/mediapipe/wasm";
@@ -137,10 +137,12 @@ export class MediapipeFaceService {
 
   async init(): Promise<void> {
     if (this.landmarker !== null) return;
+    const { FaceLandmarker: FaceLandmarkerClass, FilesetResolver } =
+      await import("@mediapipe/tasks-vision");
     const vision = await FilesetResolver.forVisionTasks(MEDIAPIPE_WASM_PATH);
 
     try {
-      this.landmarker = await FaceLandmarker.createFromOptions(vision, {
+      this.landmarker = await FaceLandmarkerClass.createFromOptions(vision, {
         baseOptions: {
           modelAssetPath: FACE_LANDMARKER_MODEL_PATH,
           delegate: "GPU",
@@ -155,7 +157,7 @@ export class MediapipeFaceService {
         "[mediapipeService] GPU delegate failed, falling back to CPU:",
         gpuError,
       );
-      this.landmarker = await FaceLandmarker.createFromOptions(vision, {
+      this.landmarker = await FaceLandmarkerClass.createFromOptions(vision, {
         baseOptions: {
           modelAssetPath: FACE_LANDMARKER_MODEL_PATH,
           delegate: "CPU",
@@ -232,38 +234,54 @@ export class MediapipeFaceService {
   }
 }
 
+let reusableCropCanvas: OffscreenCanvas | HTMLCanvasElement | null = null;
+let reusableCropCtx:
+  OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D | null = null;
+
+const getCropContext = (
+  targetSize: number,
+): OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D => {
+  if (reusableCropCanvas === null || reusableCropCtx === null) {
+    if (typeof OffscreenCanvas !== "undefined") {
+      const canvas = new OffscreenCanvas(targetSize, targetSize);
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      if (!ctx) {
+        throw new Error("Failed to acquire OffscreenCanvas 2D context");
+      }
+      reusableCropCanvas = canvas;
+      reusableCropCtx = ctx;
+      return ctx;
+    }
+
+    const canvas = document.createElement("canvas");
+    canvas.width = targetSize;
+    canvas.height = targetSize;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    if (!ctx) {
+      throw new Error("Failed to acquire HTMLCanvasElement 2D context");
+    }
+    reusableCropCanvas = canvas;
+    reusableCropCtx = ctx;
+    return ctx;
+  }
+
+  if (
+    reusableCropCanvas.width !== targetSize ||
+    reusableCropCanvas.height !== targetSize
+  ) {
+    reusableCropCanvas.width = targetSize;
+    reusableCropCanvas.height = targetSize;
+  }
+
+  return reusableCropCtx;
+};
+
 export const cropFaceToImageData = (
   source: HTMLVideoElement | HTMLCanvasElement | ImageBitmap,
   bbox: BoundingBox,
   targetSize: number = DEFAULT_CROP_SIZE,
 ): ImageData => {
-  if (typeof OffscreenCanvas !== "undefined") {
-    const canvas = new OffscreenCanvas(targetSize, targetSize);
-    const ctx = canvas.getContext("2d", { willReadFrequently: true });
-    if (!ctx) {
-      throw new Error("Failed to acquire OffscreenCanvas 2D context");
-    }
-    ctx.drawImage(
-      source,
-      bbox.x,
-      bbox.y,
-      bbox.size,
-      bbox.size,
-      0,
-      0,
-      targetSize,
-      targetSize,
-    );
-    return ctx.getImageData(0, 0, targetSize, targetSize);
-  }
-
-  const canvas = document.createElement("canvas");
-  canvas.width = targetSize;
-  canvas.height = targetSize;
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  if (!ctx) {
-    throw new Error("Failed to acquire HTMLCanvasElement 2D context");
-  }
+  const ctx = getCropContext(targetSize);
   ctx.drawImage(
     source,
     bbox.x,
@@ -276,4 +294,25 @@ export const cropFaceToImageData = (
     targetSize,
   );
   return ctx.getImageData(0, 0, targetSize, targetSize);
+};
+
+export const cropFaceToRgbBytes = (
+  source: HTMLVideoElement | HTMLCanvasElement | ImageBitmap,
+  bbox: BoundingBox,
+  targetSize: number = DEFAULT_CROP_SIZE,
+): RgbFrame => {
+  const imageData = cropFaceToImageData(source, bbox, targetSize);
+  const rgba = imageData.data;
+  const pixelCount = targetSize * targetSize;
+  const rgb = new Uint8Array(pixelCount * 3);
+
+  for (let i = 0; i < pixelCount; i += 1) {
+    const src = i * 4;
+    const dst = i * 3;
+    rgb[dst] = rgba[src] ?? 0;
+    rgb[dst + 1] = rgba[src + 1] ?? 0;
+    rgb[dst + 2] = rgba[src + 2] ?? 0;
+  }
+
+  return { pixels: rgb, width: targetSize, height: targetSize };
 };

@@ -83,6 +83,12 @@ export interface WarmupProgress {
   readonly total: number;
 }
 
+export interface RgbFrame {
+  readonly pixels: Uint8Array;
+  readonly width: number;
+  readonly height: number;
+}
+
 export interface EmotionPrediction {
   readonly probs: readonly number[];
   readonly topIndex: number;
@@ -122,9 +128,14 @@ export type WorkerRequest =
   | {
       readonly type: "infer";
       readonly requestId: number;
-      readonly pixels: Uint8ClampedArray;
+      readonly pixels: Uint8ClampedArray | Uint8Array;
+      readonly channels: 3 | 4;
       readonly width: number;
       readonly height: number;
+    }
+  | {
+      readonly type: "release";
+      readonly requestId: number;
     };
 
 export type WorkerResponse =
@@ -142,6 +153,10 @@ export type WorkerResponse =
       readonly type: "prediction";
       readonly requestId: number;
       readonly result: EmotionPrediction;
+    }
+  | {
+      readonly type: "released";
+      readonly requestId: number;
     }
   | {
       readonly type: "error";

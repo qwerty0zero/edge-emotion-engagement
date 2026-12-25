@@ -1,4 +1,8 @@
-export { EmotionClient } from "./emotionClient";
+export {
+  type EmotionInputFrame,
+  EmotionClient,
+  type PredictOptions,
+} from "./emotionClient";
 export {
   computeEmotionScore,
   computeEyesScore,
@@ -10,12 +14,13 @@ export {
 } from "./engagementEngine";
 export {
   cropFaceToImageData,
+  cropFaceToRgbBytes,
   MediapipeFaceService,
   OVERLAY_LANDMARK_INDICES,
 } from "./mediapipeService";
+export { loadModelMeta } from "./modelMeta";
 export {
   loadGoldenSamples,
-  loadModelMeta,
   type ParitySuiteOptions,
   runParitySuite,
 } from "./parityRunner";
@@ -41,6 +46,7 @@ export type {
   ModelPrecision,
   NormalizedPoint,
   ParityRow,
+  RgbFrame,
   SessionEventMarker,
   SessionEventType,
   SessionSummary,
