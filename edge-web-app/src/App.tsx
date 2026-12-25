@@ -17,19 +17,9 @@ import {
 } from "./components/layout";
 import { BenchmarkScreen } from "./features/benchmark/BenchmarkScreen";
 import { LiveScreen } from "./features/live/LiveScreen";
+import type { CompletedSessionData } from "./features/live/sessionMetrics";
+import { useAnalysisPipeline } from "./features/live/useAnalysisPipeline";
 import { ReportScreen } from "./features/report/ReportScreen";
-import type { BackendProvider } from "./ml";
-
-const renderActiveScreen = (tab: AppTab) => {
-  switch (tab) {
-    case "live":
-      return <LiveScreen />;
-    case "report":
-      return <ReportScreen />;
-    case "benchmark":
-      return <BenchmarkScreen />;
-  }
-};
 
 export function App() {
   const [activeTab, setActiveTab] = useState<AppTab>(() =>
@@ -37,13 +27,46 @@ export function App() {
   );
   const activeTabRef = useRef<AppTab>(activeTab);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [fallbackDismissed, setFallbackDismissed] = useState(false);
+  const [lastSession, setLastSession] = useState<CompletedSessionData | null>(
+    null,
+  );
+  const [dismissedFallback, setDismissedFallback] = useState<string | null>(
+    null,
+  );
 
-  // Shared shell status placeholders wired to real session/ML state in Step 6B.2
-  const isRecording = false;
-  const lastReportDurationMs: number | null = null;
-  const activeBackend: BackendProvider | null = null;
-  const fallbackMessage: string | null = null;
+  const navigateToTab = (nextTab: AppTab): void => {
+    if (nextTab === activeTabRef.current) return;
+    const direction =
+      TAB_INDEX[nextTab] > TAB_INDEX[activeTabRef.current]
+        ? "tab-forward"
+        : "tab-back";
+    activeTabRef.current = nextTab;
+    const nextHash = `#${nextTab}`;
+    if (window.location.hash !== nextHash) {
+      window.location.hash = nextHash;
+    }
+    startTransition(() => {
+      addTransitionType(direction);
+      setActiveTab(nextTab);
+    });
+  };
+
+  const pipeline = useAnalysisPipeline({
+    onSessionComplete: (session) => {
+      setLastSession(session);
+      navigateToTab("report");
+    },
+  });
+
+  const isRecording =
+    pipeline.status === "running" || pipeline.status === "paused";
+  const lastReportDurationMs = lastSession
+    ? lastSession.summary.durationMs
+    : null;
+  const fallbackMessage = pipeline.fallbackReason;
+  const showFallbackBanner =
+    fallbackMessage !== null && fallbackMessage !== dismissedFallback;
+
   const crossOriginIsolated =
     typeof window !== "undefined" ? window.crossOriginIsolated : false;
 
@@ -70,41 +93,42 @@ export function App() {
     return () => window.removeEventListener("hashchange", handleHashChange);
   }, []);
 
-  const handleTabChange = (nextTab: AppTab): void => {
-    if (nextTab === activeTab) return;
-    const direction =
-      TAB_INDEX[nextTab] > TAB_INDEX[activeTab] ? "tab-forward" : "tab-back";
-    activeTabRef.current = nextTab;
-    const nextHash = `#${nextTab}`;
-    if (window.location.hash !== nextHash) {
-      window.location.hash = nextHash;
+  const renderScreen = (tab: AppTab) => {
+    switch (tab) {
+      case "live":
+        return <LiveScreen pipeline={pipeline} onNavigateTab={navigateToTab} />;
+      case "report":
+        return (
+          <ReportScreen
+            session={lastSession}
+            onStartNewSession={() => navigateToTab("live")}
+          />
+        );
+      case "benchmark":
+        return <BenchmarkScreen />;
     }
-    startTransition(() => {
-      addTransitionType(direction);
-      setActiveTab(nextTab);
-    });
   };
 
   return (
     <div className="flex min-h-screen flex-col bg-[#F8FAFC] text-[#0F172A]">
       <AppHeader
         activeTab={activeTab}
-        onTabChange={handleTabChange}
+        onTabChange={navigateToTab}
         isRecording={isRecording}
-        hasReport={lastReportDurationMs !== null}
+        hasReport={lastSession !== null}
         onOpenMenu={() => setDrawerOpen(true)}
       />
 
-      {fallbackMessage !== null && !fallbackDismissed ? (
+      {showFallbackBanner ? (
         <ViewTransition enter="vt-fade-scale" exit="vt-fade-scale">
           <FallbackBanner
             message={fallbackMessage}
-            onDismiss={() => setFallbackDismissed(true)}
+            onDismiss={() => setDismissedFallback(fallbackMessage)}
           />
         </ViewTransition>
       ) : null}
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 md:px-6 md:py-6">
+      <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-4 md:px-6 md:py-3.5">
         <ViewTransition
           key={activeTab}
           enter={{
@@ -118,7 +142,7 @@ export function App() {
             default: "vt-fade-scale",
           }}
         >
-          {renderActiveScreen(activeTab)}
+          {renderScreen(activeTab)}
         </ViewTransition>
       </main>
 
@@ -126,10 +150,11 @@ export function App() {
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
         activeTab={activeTab}
-        onTabChange={handleTabChange}
+        onTabChange={navigateToTab}
         isRecording={isRecording}
         lastReportDurationMs={lastReportDurationMs}
-        backend={activeBackend}
+        backend={pipeline.actualBackend}
+        numThreads={pipeline.numThreads}
         crossOriginIsolated={crossOriginIsolated}
       />
     </div>

@@ -1,161 +1,484 @@
-import { Activity, SlidersHorizontal } from "lucide-react";
-import { useState } from "react";
+import {
+  Clock,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Pause,
+  Play,
+  SlidersHorizontal,
+  Square,
+} from "lucide-react";
+import { startTransition, useEffect, useState, ViewTransition } from "react";
 
 import {
-  Badge,
+  type AppTab,
+  formatDurationShort,
+} from "../../components/layout/navigation";
+import {
   Button,
-  Card,
-  CardHeader,
-  DialogSheet,
+  EmotionBars,
   Select,
   type SelectOption,
+  TimelineChart,
 } from "../../components/ui";
 import { MODEL_ORDER, MODEL_THEME } from "../../constants/theme";
 import type { ModelId } from "../../ml";
+import { CameraPreview } from "./CameraPreview";
+import { EngagementCard } from "./EngagementCard";
+import { LecturePlayer, type LectureSource } from "./LecturePlayer";
+import { ModelSelectorSheet } from "./ModelSelectorSheet";
+import type { AnalysisPipelineState } from "./useAnalysisPipeline";
 
-const MODEL_SIZE_MIB: Readonly<Record<ModelId, string>> = {
-  mobilenetv3_small_100_fp32: "6,08 MiB",
-  mobilenetv3_small_100_int8: "1,70 MiB",
-  efficientnet_b0_fp32: "15,79 MiB",
-  efficientnet_b0_int8: "4,91 MiB",
-};
+export interface LiveScreenProps {
+  readonly pipeline: AnalysisPipelineState;
+  readonly onNavigateTab: (tab: AppTab) => void;
+}
 
 const MODEL_OPTIONS: readonly SelectOption[] = MODEL_ORDER.map((id) => ({
   value: id,
   label: MODEL_THEME[id].shortLabel,
-  meta: MODEL_SIZE_MIB[id],
+  meta: MODEL_THEME[id].sizeLabel,
   badge: MODEL_THEME[id].precision,
   colorDot: MODEL_THEME[id].color,
 }));
 
-export function LiveScreen() {
-  const [selectedModel, setSelectedModel] = useState<ModelId>(
-    "mobilenetv3_small_100_int8",
-  );
-  const [sheetOpen, setSheetOpen] = useState(false);
+const DEMO_SPEEDS = [1, 1.25, 1.5] as const;
 
-  const activeTheme = MODEL_THEME[selectedModel];
+export function LiveScreen({ pipeline, onNavigateTab }: LiveScreenProps) {
+  const [lectureCollapsed, setLectureCollapsed] = useState(false);
+  const [modelSheetOpen, setModelSheetOpen] = useState(false);
+  const [lectureSource, setLectureSource] = useState<LectureSource>({
+    kind: "empty",
+  });
+  const [slideIndex, setSlideIndex] = useState(3); // Slide 4/8: CNN Architecture
+  const [demoPlaying, setDemoPlaying] = useState(false);
+  const [demoSpeedIdx, setDemoSpeedIdx] = useState(0);
+
+  // Revoke object URL whenever local video is replaced or screen unmounts
+  useEffect(() => {
+    if (lectureSource.kind !== "file") return;
+    const url = lectureSource.objectUrl;
+    return () => {
+      URL.revokeObjectURL(url);
+    };
+  }, [lectureSource]);
+
+  const isRunning = pipeline.status === "running";
+  const isPaused = pipeline.status === "paused";
+  const isLoading = pipeline.status === "loading";
+  const isLive = isRunning || isPaused;
+
+  const activeModelTheme = MODEL_THEME[pipeline.modelId];
+  const timerFormatted = formatDurationShort(pipeline.elapsedSec * 1000);
+  const demoSpeed = DEMO_SPEEDS[demoSpeedIdx] ?? 1;
+
+  const handleSelectFile = (file: File): void => {
+    const objectUrl = URL.createObjectURL(file);
+    setDemoPlaying(false);
+    setLectureSource({ kind: "file", fileName: file.name, objectUrl });
+  };
+
+  const handleStartDemo = (): void => {
+    setSlideIndex(3);
+    setDemoPlaying(true);
+    setLectureSource({ kind: "demo" });
+  };
+
+  const handleToggleLecture = (): void => {
+    startTransition(() => {
+      setLectureCollapsed((prev) => !prev);
+    });
+  };
+
+  const handleCycleDemoSpeed = (): void => {
+    setDemoSpeedIdx((prev) => (prev + 1) % DEMO_SPEEDS.length);
+  };
+
+  const statusText =
+    pipeline.status === "running"
+      ? "Sesja aktywna • próbkowanie 4 Hz"
+      : pipeline.status === "paused"
+        ? "Sesja wstrzymana"
+        : pipeline.status === "loading"
+          ? "Ładowanie modelu ONNX..."
+          : pipeline.status === "camera-error"
+            ? "Brak dostępu do kamery"
+            : "Gotowy do rozpoczęcia";
+
+  const dominantClassId = pipeline.latestSample?.dominantEmotion?.id ?? null;
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight text-slate-900">
-            Sesja na żywo
-          </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Podgląd kamery, analiza emocji i wskaźnik zaangażowania w czasie
-            rzeczywistym.
-          </p>
+    <div className="space-y-3">
+      <h1 className="sr-only">Sesja na żywo</h1>
+
+      {/* Desktop control toolbar */}
+      <div className="hidden items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-3.5 py-2 md:flex">
+        <div className="flex min-w-0 items-center gap-2.5">
+          {isLive ? (
+            <>
+              <Button
+                variant="primary"
+                size="md"
+                icon={
+                  isRunning ? (
+                    <Pause className="h-4 w-4" />
+                  ) : (
+                    <Play className="h-4 w-4" />
+                  )
+                }
+                onClick={
+                  isRunning ? pipeline.pauseSession : pipeline.resumeSession
+                }
+              >
+                {isRunning ? "Wstrzymaj" : "Wznów"}
+              </Button>
+              <Button
+                variant="outline"
+                size="md"
+                icon={<Square className="h-3.5 w-3.5" />}
+                onClick={pipeline.stopAndFinish}
+                className="border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C] hover:border-[#FCA5A5] hover:bg-[#FEE2E2]"
+              >
+                Zakończ i zobacz raport
+              </Button>
+            </>
+          ) : (
+            <Button
+              variant="primary"
+              size="md"
+              disabled={isLoading}
+              icon={<Play className="h-4 w-4" />}
+              onClick={() => void pipeline.startSession()}
+            >
+              {isLoading ? "Ładowanie..." : "Rozpocznij sesję"}
+            </Button>
+          )}
+
+          <div
+            className={[
+              "tabular-nums inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg border px-3 font-mono text-sm font-semibold",
+              isRunning
+                ? "border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]"
+                : "border-slate-200 bg-slate-50 text-slate-600",
+            ].join(" ")}
+            aria-label="Czas trwania sesji"
+          >
+            {isRunning ? (
+              <span
+                className="h-2 w-2 animate-pulse rounded-full bg-[#EF4444]"
+                aria-hidden="true"
+              />
+            ) : (
+              <Clock
+                className="h-3.5 w-3.5 text-slate-400"
+                aria-hidden="true"
+              />
+            )}
+            <span>{timerFormatted}</span>
+          </div>
+
+          <span className="truncate text-xs text-slate-500">{statusText}</span>
         </div>
-        <Badge variant="missing" dot>
-          Oczekiwanie na uruchomienie
-        </Badge>
+
+        <div className="flex shrink-0 items-center gap-2">
+          <Select
+            aria-label="Wybór modelu klasyfikacji emocji"
+            value={pipeline.modelId}
+            disabled={isLoading}
+            size="sm"
+            options={MODEL_OPTIONS}
+            onChange={(event) => {
+              const nextId = event.target.value as ModelId;
+              void pipeline.configureAndReload(
+                nextId,
+                pipeline.backend,
+                pipeline.warmupEnabled,
+              );
+            }}
+            containerClassName="w-[21rem]"
+            className="h-9 text-xs"
+          />
+
+          <div
+            role="group"
+            aria-label="Backend wykonawczy"
+            className="inline-flex h-9 shrink-0 items-center rounded-lg border border-slate-200 bg-slate-100 p-0.5"
+          >
+            <button
+              type="button"
+              disabled={isLoading}
+              aria-pressed={pipeline.backend === "wasm"}
+              onClick={() =>
+                void pipeline.configureAndReload(
+                  pipeline.modelId,
+                  "wasm",
+                  pipeline.warmupEnabled,
+                )
+              }
+              className={[
+                "h-7.5 cursor-pointer rounded-md px-2.5 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+                pipeline.backend === "wasm"
+                  ? "bg-white text-[#2563EB] shadow-xs"
+                  : "text-slate-600 hover:text-slate-900",
+              ].join(" ")}
+            >
+              WASM
+            </button>
+            <button
+              type="button"
+              disabled={isLoading}
+              aria-pressed={pipeline.backend === "webgpu"}
+              onClick={() =>
+                void pipeline.configureAndReload(
+                  pipeline.modelId,
+                  "webgpu",
+                  pipeline.warmupEnabled,
+                )
+              }
+              className={[
+                "h-7.5 cursor-pointer rounded-md px-2.5 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+                pipeline.backend === "webgpu"
+                  ? "bg-white text-[#2563EB] shadow-xs"
+                  : "text-slate-600 hover:text-slate-900",
+              ].join(" ")}
+            >
+              WebGPU
+            </button>
+          </div>
+
+          <Button
+            variant="outline"
+            size="sm"
+            icon={
+              lectureCollapsed ? (
+                <PanelLeftOpen className="h-3.5 w-3.5" />
+              ) : (
+                <PanelLeftClose className="h-3.5 w-3.5" />
+              )
+            }
+            onClick={handleToggleLecture}
+            className="h-9"
+          >
+            {lectureCollapsed ? "Rozwiń lekcję" : "Zwiń lekcję"}
+          </Button>
+        </div>
       </div>
 
-      <Card>
-        <CardHeader
-          title="Stanowisko analizy na żywo"
-          description="Moduł zostanie podłączony w kolejnym etapie wdrożenia (Krok 6B.2)."
-          action={
-            <Badge variant="accent" size="sm">
-              Krok 6B.2
-            </Badge>
-          }
-        />
-        <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
-            <Activity className="h-6 w-6" aria-hidden="true" />
-          </div>
-          <p className="mt-3 text-sm font-medium text-slate-900">
-            Gotowy szkielet ekranu sesji na żywo
-          </p>
-          <p className="mt-1 max-w-md text-xs text-slate-500">
-            Tutaj pojawi się podgląd wideo z nakładką punktów twarzy MediaPipe,
-            pasek wskaźnika zaangażowania, rozkład 7 emocji oraz wyjaśnienie
-            XAI.
-          </p>
-
-          <div className="mt-6 flex w-full max-w-md flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-left sm:flex-row sm:items-end">
-            <Select
-              label="Podgląd wyboru modelu (base-select)"
-              value={selectedModel}
-              onChange={(event) =>
-                setSelectedModel(event.target.value as ModelId)
-              }
-              options={MODEL_OPTIONS}
-              containerClassName="flex-1 min-w-0"
-            />
+      {/* Mobile sticky control bar */}
+      <div className="sticky top-14 z-20 -mx-4 flex items-center justify-between gap-2 border-b border-slate-200 bg-white/95 px-3 py-2 backdrop-blur-sm md:hidden">
+        <div className="flex min-w-0 items-center gap-2">
+          {isLive ? (
             <Button
               variant="outline"
-              icon={<SlidersHorizontal className="h-4 w-4" />}
-              onClick={() => setSheetOpen(true)}
+              size="sm"
+              icon={<Square className="h-3 w-3" />}
+              onClick={pipeline.stopAndFinish}
+              className="h-9 border-[#FECACA] bg-[#FEF2F2] px-3 text-xs font-semibold text-[#B91C1C]"
             >
-              Bottom Sheet
+              Zakończ
             </Button>
-          </div>
-          <p className="mt-2 text-xs text-slate-500">
-            Aktywny model:{" "}
-            <span className="font-medium text-slate-800">
-              {activeTheme.label}
-            </span>{" "}
-            <span className="tabular-nums font-mono text-slate-500">
-              ({MODEL_SIZE_MIB[selectedModel]})
-            </span>
-          </p>
-        </div>
-      </Card>
+          ) : (
+            <Button
+              variant="primary"
+              size="sm"
+              disabled={isLoading}
+              icon={<Play className="h-3.5 w-3.5" />}
+              onClick={() => void pipeline.startSession()}
+              className="h-9 px-3 text-xs font-semibold"
+            >
+              {isLoading ? "Ładowanie..." : "Rozpocznij"}
+            </Button>
+          )}
 
-      <DialogSheet
-        open={sheetOpen}
-        onClose={() => setSheetOpen(false)}
-        variant="bottom-sheet"
-        title="Wybór modelu klasyfikacji emocji"
-        subtitle="Podgląd mobilnego arkusza Bottom Sheet"
-      >
-        <div className="flex flex-col gap-1.5">
-          {MODEL_ORDER.map((id) => {
-            const theme = MODEL_THEME[id];
-            const isSelected = id === selectedModel;
-            return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => {
-                  setSelectedModel(id);
-                  setSheetOpen(false);
-                }}
-                className={[
-                  "flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-left transition-colors",
-                  isSelected
-                    ? "border-[#BFDBFE] bg-[#EFF6FF] text-[#1D4ED8]"
-                    : "border-slate-200 bg-white text-slate-900 hover:bg-slate-50",
-                ].join(" ")}
-              >
-                <span className="flex min-w-0 items-center gap-2.5">
-                  <span
-                    className="h-2.5 w-2.5 shrink-0 rounded-full"
-                    style={{ backgroundColor: theme.color }}
-                    aria-hidden="true"
-                  />
-                  <span className="truncate text-sm font-medium">
-                    {theme.shortLabel}
-                  </span>
-                  <span className="tabular-nums shrink-0 text-xs text-slate-500">
-                    • {MODEL_SIZE_MIB[id]}
-                  </span>
-                </span>
-                <Badge
-                  variant={theme.precision === "FP32" ? "fp32" : "int8"}
-                  size="sm"
-                >
-                  {theme.precision}
-                </Badge>
-              </button>
-            );
-          })}
+          <div
+            className={[
+              "tabular-nums inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 font-mono text-xs font-semibold",
+              isRunning
+                ? "border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]"
+                : "border-slate-200 bg-slate-50 text-slate-600",
+            ].join(" ")}
+            aria-label="Czas trwania sesji"
+          >
+            {isRunning ? (
+              <span
+                className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#EF4444]"
+                aria-hidden="true"
+              />
+            ) : (
+              <Clock className="h-3 w-3 text-slate-400" aria-hidden="true" />
+            )}
+            <span>{timerFormatted}</span>
+          </div>
         </div>
-      </DialogSheet>
+
+        <button
+          type="button"
+          onClick={() => setModelSheetOpen(true)}
+          aria-label="Otwórz ustawienia modelu i backendu"
+          className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 active:bg-slate-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB]"
+        >
+          <SlidersHorizontal
+            className="h-3.5 w-3.5 text-slate-500"
+            aria-hidden="true"
+          />
+          <span>{activeModelTheme.compactCode}</span>
+          <span className="text-[10px] text-slate-400" aria-hidden="true">
+            ▾
+          </span>
+        </button>
+      </div>
+
+      {/* Main 1:1 responsive workspace grid (single CameraPreview & EngagementCard instances) */}
+      <div
+        className={[
+          "flex flex-col gap-3 md:grid",
+          lectureCollapsed
+            ? "md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]"
+            : "md:grid-cols-[minmax(0,1.38fr)_minmax(0,1fr)]",
+        ].join(" ")}
+      >
+        {/* Mobile collapsed lecture accordion */}
+        <div className="order-1 md:hidden">
+          <LecturePlayer
+            source={lectureSource}
+            onSelectFile={handleSelectFile}
+            onStartDemo={handleStartDemo}
+            slideIndex={slideIndex}
+            onSlideIndexChange={setSlideIndex}
+            demoPlaying={demoPlaying}
+            onDemoPlayingChange={setDemoPlaying}
+            demoSpeed={demoSpeed}
+            onDemoSpeedCycle={handleCycleDemoSpeed}
+            mobileAccordion
+          />
+        </div>
+
+        {/* Desktop lecture player column (animated via ViewTransition on collapse/expand) */}
+        {!lectureCollapsed ? (
+          <ViewTransition enter="vt-fade-scale" exit="vt-fade-scale">
+            <div className="hidden md:col-start-1 md:row-span-3 md:row-start-1 md:block">
+              <LecturePlayer
+                source={lectureSource}
+                onSelectFile={handleSelectFile}
+                onStartDemo={handleStartDemo}
+                slideIndex={slideIndex}
+                onSlideIndexChange={setSlideIndex}
+                demoPlaying={demoPlaying}
+                onDemoPlayingChange={setDemoPlaying}
+                demoSpeed={demoSpeed}
+                onDemoSpeedCycle={handleCycleDemoSpeed}
+              />
+            </div>
+          </ViewTransition>
+        ) : null}
+
+        {/* Single CameraPreview instance (shared refs across Desktop & Mobile) */}
+        <div
+          className={[
+            "order-2",
+            lectureCollapsed
+              ? "md:col-start-1 md:row-span-2 md:row-start-1"
+              : "md:col-start-2 md:row-start-1",
+          ].join(" ")}
+        >
+          <CameraPreview
+            status={pipeline.status}
+            cameraError={pipeline.cameraError}
+            cameraPermission={pipeline.cameraPermission}
+            cameraRetryCount={pipeline.cameraRetryCount}
+            warmupProgress={pipeline.warmupProgress}
+            latestSample={pipeline.latestSample}
+            showLandmarks={pipeline.showLandmarks}
+            onToggleLandmarks={() =>
+              pipeline.setShowLandmarks(!pipeline.showLandmarks)
+            }
+            onRequestCamera={() => void pipeline.startSession()}
+            onGoToBenchmark={() => onNavigateTab("benchmark")}
+            videoRef={pipeline.videoRef}
+            canvasRef={pipeline.canvasRef}
+          />
+        </div>
+
+        {/* Single EngagementCard instance */}
+        <div
+          className={[
+            "order-3",
+            lectureCollapsed
+              ? "md:col-start-2 md:row-start-1"
+              : "md:col-start-2 md:row-start-2",
+          ].join(" ")}
+        >
+          <EngagementCard
+            isActive={isLive}
+            latestSample={pipeline.latestSample}
+            xaiComment={pipeline.xaiComment}
+            faceMs={pipeline.faceMs}
+            emotionMs={pipeline.emotionMs}
+            effectiveFps={pipeline.effectiveFps}
+          />
+        </div>
+
+        {/* Desktop EmotionBars (expanded) */}
+        <div
+          className={[
+            "hidden md:block",
+            lectureCollapsed
+              ? "md:col-start-2 md:row-start-2"
+              : "md:col-start-2 md:row-start-3",
+          ].join(" ")}
+        >
+          <EmotionBars
+            probs={isLive ? (pipeline.latestSample?.probs ?? null) : null}
+            dominantClassId={isLive ? dominantClassId : null}
+          />
+        </div>
+
+        {/* Mobile TimelineChart (compact, above EmotionBars) */}
+        <div className="order-4 md:hidden">
+          <TimelineChart
+            samples={pipeline.recentSamples}
+            windowSec={60}
+            elapsedSec={pipeline.elapsedSec}
+            isActive={isLive}
+            compact
+          />
+        </div>
+
+        {/* Mobile EmotionBars (collapsible native <details>) */}
+        <div className="order-5 md:hidden">
+          <EmotionBars
+            probs={isLive ? (pipeline.latestSample?.probs ?? null) : null}
+            dominantClassId={isLive ? dominantClassId : null}
+            collapsible
+          />
+        </div>
+      </div>
+
+      {/* Desktop full-width TimelineChart */}
+      <div className="hidden md:block">
+        <TimelineChart
+          samples={pipeline.recentSamples}
+          windowSec={60}
+          elapsedSec={pipeline.elapsedSec}
+          isActive={isLive}
+        />
+      </div>
+
+      {/* Mobile model & backend Bottom Sheet (native <dialog>, NO ViewTransition) */}
+      <ModelSelectorSheet
+        open={modelSheetOpen}
+        onClose={() => setModelSheetOpen(false)}
+        modelId={pipeline.modelId}
+        backend={pipeline.backend}
+        warmupEnabled={pipeline.warmupEnabled}
+        numThreads={pipeline.numThreads}
+        onApply={(nextModelId, nextBackend, nextWarmup) => {
+          void pipeline.configureAndReload(
+            nextModelId,
+            nextBackend,
+            nextWarmup,
+          );
+        }}
+      />
     </div>
   );
 }
