@@ -22,6 +22,7 @@ export interface CameraPreviewProps {
   readonly onGoToBenchmark: () => void;
   readonly videoRef: RefObject<HTMLVideoElement | null>;
   readonly canvasRef: RefObject<HTMLCanvasElement | null>;
+  readonly expanded?: boolean;
   readonly className?: string;
 }
 
@@ -51,6 +52,7 @@ export function CameraPreview({
   onGoToBenchmark,
   videoRef,
   canvasRef,
+  expanded = false,
   className = "",
 }: CameraPreviewProps) {
   const visualPhase =
@@ -79,11 +81,24 @@ export function CameraPreview({
 
   return (
     <Card
-      className={["relative overflow-hidden bg-slate-50", className]
+      className={[
+        "relative overflow-hidden bg-slate-50",
+        expanded ? "lg:h-full" : "",
+        className,
+      ]
         .filter(Boolean)
         .join(" ")}
     >
-      <div className="relative aspect-[4/3] w-full md:aspect-[16/9] md:max-h-[268px]">
+      <div
+        className={[
+          "relative aspect-[4/3] w-full md:aspect-[16/9] md:max-h-[268px]",
+          expanded
+            ? "lg:aspect-auto lg:h-full lg:max-h-none lg:min-h-[340px]"
+            : "",
+        ]
+          .filter(Boolean)
+          .join(" ")}
+      >
         <ViewTransition
           key={visualPhase}
           enter="vt-fade-scale"

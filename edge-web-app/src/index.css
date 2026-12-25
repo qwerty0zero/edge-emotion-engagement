@@ -78,9 +78,70 @@ details[open] .details-chevron {
   rotate: 180deg;
 }
 
+@keyframes lecture-stage-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+    scale: 0.99;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+.lecture-stage-enter {
+  animation: lecture-stage-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes lecture-slide-in {
+  from {
+    opacity: 0;
+    translate: 0 5px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+.lecture-slide-enter {
+  animation: lecture-slide-in 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Native CSS smooth accordion for mobile lecture <details> */
+details.lecture-details {
+  interpolate-size: allow-keywords;
+}
+
+details.lecture-details::details-content {
+  block-size: 0;
+  opacity: 0;
+  overflow: clip;
+  transition:
+    block-size 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 220ms ease,
+    content-visibility 260ms allow-discrete;
+}
+
+details.lecture-details[open]::details-content {
+  block-size: auto;
+  opacity: 1;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .details-chevron {
     transition: none;
+  }
+
+  .lecture-stage-enter,
+  .lecture-slide-enter {
+    animation: none !important;
+  }
+
+  details.lecture-details::details-content {
+    transition: none !important;
   }
 }
 

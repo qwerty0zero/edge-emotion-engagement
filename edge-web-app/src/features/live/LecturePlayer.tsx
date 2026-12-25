@@ -1,7 +1,5 @@
 import {
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   Cpu,
   Film,
   Image as ImageIcon,
@@ -13,7 +11,7 @@ import {
   SkipForward,
   Upload,
 } from "lucide-react";
-import { type DragEvent, useEffect, useRef, useState } from "react";
+import { type DragEvent, useRef, useState } from "react";
 
 import { formatDurationShort } from "../../components/layout/navigation";
 import { Button, Card } from "../../components/ui";
@@ -31,8 +29,8 @@ export interface LecturePlayerProps {
   readonly source: LectureSource;
   readonly onSelectFile: (file: File) => void;
   readonly onStartDemo: () => void;
-  readonly slideIndex: number;
-  readonly onSlideIndexChange: (index: number) => void;
+  readonly demoTimeSec: number;
+  readonly onDemoTimeChange: (nextTimeSec: number) => void;
   readonly demoPlaying: boolean;
   readonly onDemoPlayingChange: (playing: boolean) => void;
   readonly demoSpeed: number;
@@ -52,7 +50,15 @@ interface DemoSlide {
 
 export const DEMO_SLIDES: readonly DemoSlide[] = [
   {
-    tag: "WYKŁAD 01 • WPROWADZENIE",
+    tag: "WYKŁAD 01 • SIECI NEURONOWE",
+    title: "Architektura sieci konwolucyjnych (CNN)",
+    subtitle:
+      "Ekstrakcja cech wizualnych dla klasyfikacji emocji w czasie rzeczywistym",
+    note: "Kwantyzacja A16W8: redukcja rozmiaru modelu z 6,08 MiB do 1,70 MiB (3,6× mniejszy plik ONNX)",
+    variant: "pipeline",
+  },
+  {
+    tag: "WYKŁAD 02 • WPROWADZENIE",
     title: "Analiza zaangażowania na brzegu sieci",
     subtitle: "Przetwarzanie lokalne w przeglądarce bez serwera backendowego",
     note: "Zgodność z RODO: obraz z kamery jest przetwarzany wyłącznie w pamięci urządzenia.",
@@ -64,7 +70,7 @@ export const DEMO_SLIDES: readonly DemoSlide[] = [
     ],
   },
   {
-    tag: "WYKŁAD 02 • DANE TRENINGOWE",
+    tag: "WYKŁAD 03 • DANE TRENINGOWE",
     title: "Zbiór RAF-DB i 7 klas emocji",
     subtitle: "Normalizacja ImageNet i augmentacje odporne na oświetlenie",
     note: "Wejście modeli: obraz RGB 224×224 pikseli z wagami wyeksportowanymi do ONNX.",
@@ -76,7 +82,7 @@ export const DEMO_SLIDES: readonly DemoSlide[] = [
     ],
   },
   {
-    tag: "WYKŁAD 03 • METRYKA ZAANGAŻOWANIA",
+    tag: "WYKŁAD 04 • METRYKA ZAANGAŻOWANIA",
     title: "Ważony wskaźnik zaangażowania",
     subtitle:
       "Połączenie emocji (35%), postawy głowy (40%) i zmęczenia oczu (25%)",
@@ -87,14 +93,6 @@ export const DEMO_SLIDES: readonly DemoSlide[] = [
       "Okno buforowe 2,0 s dla krótkiego zaniku twarzy zapobiega fałszywym alarmom",
       "Zamknięcie oczu powyżej 1,2 s uruchamia liniowy spadek składnika oczu",
     ],
-  },
-  {
-    tag: "WYKŁAD 04 • SIECI NEURONOWE",
-    title: "Architektura sieci konwolucyjnych (CNN)",
-    subtitle:
-      "Ekstrakcja cech wizualnych dla klasyfikacji emocji w czasie rzeczywistym",
-    note: "Kwantyzacja A16W8: redukcja rozmiaru modelu z 6,08 MiB do 1,70 MiB (3,6× mniejszy plik ONNX)",
-    variant: "pipeline",
   },
   {
     tag: "WYKŁAD 05 • MOBILENETV3",
@@ -148,8 +146,8 @@ export const DEMO_SLIDES: readonly DemoSlide[] = [
   },
 ];
 
-const DEMO_SLIDE_DURATION_SEC = 18;
-const TOTAL_DEMO_SEC = DEMO_SLIDES.length * DEMO_SLIDE_DURATION_SEC;
+export const DEMO_SLIDE_DURATION_SEC = 18;
+export const TOTAL_DEMO_SEC = DEMO_SLIDES.length * DEMO_SLIDE_DURATION_SEC;
 
 function CnnPipelineDiagram() {
   return (
@@ -259,8 +257,8 @@ export function LecturePlayer({
   source,
   onSelectFile,
   onStartDemo,
-  slideIndex,
-  onSlideIndexChange,
+  demoTimeSec,
+  onDemoTimeChange,
   demoPlaying,
   onDemoPlayingChange,
   demoSpeed,
@@ -270,18 +268,11 @@ export function LecturePlayer({
 }: LecturePlayerProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [dragActive, setDragActive] = useState(false);
-
-  useEffect(() => {
-    if (source.kind !== "demo" || !demoPlaying) return;
-    const intervalMs = Math.max(
-      2000,
-      Math.round((DEMO_SLIDE_DURATION_SEC * 1000) / demoSpeed),
-    );
-    const timer = window.setInterval(() => {
-      onSlideIndexChange((slideIndex + 1) % DEMO_SLIDES.length);
-    }, intervalMs);
-    return () => window.clearInterval(timer);
-  }, [source.kind, demoPlaying, demoSpeed, slideIndex, onSlideIndexChange]);
+  const [hoverPreview, setHoverPreview] = useState<{
+    readonly pct: number;
+    readonly timeSec: number;
+    readonly slideNum: number;
+  } | null>(null);
 
   const handleOpenPicker = (): void => {
     fileInputRef.current?.click();
@@ -301,9 +292,46 @@ export function LecturePlayer({
     handleFileChange(event.dataTransfer.files);
   };
 
-  const currentSlide = DEMO_SLIDES[slideIndex] ?? DEMO_SLIDES[3]!;
-  const currentDemoSec = slideIndex * DEMO_SLIDE_DURATION_SEC;
-  const progressPct = ((slideIndex + 1) / DEMO_SLIDES.length) * 100;
+  const clampedTime = Math.min(TOTAL_DEMO_SEC, Math.max(0, demoTimeSec));
+  const slideIndex = Math.min(
+    DEMO_SLIDES.length - 1,
+    Math.floor(clampedTime / DEMO_SLIDE_DURATION_SEC),
+  );
+  const currentSlide = DEMO_SLIDES[slideIndex] ?? DEMO_SLIDES[0]!;
+  const progressPct = (clampedTime / TOTAL_DEMO_SEC) * 100;
+  const currentSlideStartSec = slideIndex * DEMO_SLIDE_DURATION_SEC;
+
+  const handlePlayPause = (): void => {
+    if (!demoPlaying && clampedTime >= TOTAL_DEMO_SEC - 0.05) {
+      onDemoTimeChange(0);
+      onDemoPlayingChange(true);
+      return;
+    }
+    onDemoPlayingChange(!demoPlaying);
+  };
+
+  const handlePrevSlide = (): void => {
+    if (clampedTime - currentSlideStartSec > 2) {
+      onDemoTimeChange(currentSlideStartSec);
+    } else {
+      onDemoTimeChange(
+        Math.max(0, currentSlideStartSec - DEMO_SLIDE_DURATION_SEC),
+      );
+    }
+  };
+
+  const handleNextSlide = (): void => {
+    const nextStart = (slideIndex + 1) * DEMO_SLIDE_DURATION_SEC;
+    if (nextStart < TOTAL_DEMO_SEC) {
+      onDemoTimeChange(nextStart);
+    } else {
+      onDemoTimeChange(TOTAL_DEMO_SEC);
+      onDemoPlayingChange(false);
+    }
+  };
+
+  const formatSpeed = (speed: number): string =>
+    Number.isInteger(speed) ? `${speed.toFixed(1)}×` : `${speed}×`;
 
   const content = (
     <>
@@ -367,7 +395,10 @@ export function LecturePlayer({
       ) : null}
 
       {source.kind === "file" ? (
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-950">
+        <div
+          key="file"
+          className="lecture-stage-enter overflow-hidden rounded-xl border border-slate-200 bg-slate-950"
+        >
           <video
             key={source.objectUrl}
             src={source.objectUrl}
@@ -379,92 +410,134 @@ export function LecturePlayer({
       ) : null}
 
       {source.kind === "demo" ? (
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <div
+          key="demo"
+          className="lecture-stage-enter overflow-hidden rounded-xl border border-slate-200 bg-white"
+        >
           <div className="flex min-h-[240px] w-full flex-col justify-between border-t-4 border-t-[#2563EB] bg-gradient-to-b from-white to-slate-50/70 p-4 sm:aspect-video sm:p-5 md:max-h-[422px]">
-            <div>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="rounded-md bg-[#EFF6FF] px-2.5 py-1 text-[10.5px] font-semibold tracking-wide text-[#2563EB] uppercase">
-                  {currentSlide.tag}
-                </span>
-                <span className="tabular-nums text-[11px] text-slate-400">
-                  Slajd {slideIndex + 1} / {DEMO_SLIDES.length} • AFiB Vistula
-                </span>
+            <div
+              key={currentSlide.tag}
+              className="lecture-slide-enter flex flex-1 flex-col justify-between"
+            >
+              <div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="rounded-md bg-[#EFF6FF] px-2.5 py-1 text-[10.5px] font-semibold tracking-wide text-[#2563EB] uppercase">
+                    {currentSlide.tag}
+                  </span>
+                  <span className="tabular-nums text-[11px] text-slate-400">
+                    Slajd {slideIndex + 1} / {DEMO_SLIDES.length} • AFiB Vistula
+                  </span>
+                </div>
+
+                <h3 className="mt-3 text-lg font-bold tracking-tight text-slate-900 sm:text-xl">
+                  {currentSlide.title}
+                </h3>
+                <p className="mt-1 text-xs text-slate-600 sm:text-sm">
+                  {currentSlide.subtitle}
+                </p>
               </div>
 
-              <h3 className="mt-3 text-lg font-bold tracking-tight text-slate-900 sm:text-xl">
-                {currentSlide.title}
-              </h3>
-              <p className="mt-1 text-xs text-slate-600 sm:text-sm">
-                {currentSlide.subtitle}
+              <div className="my-4">
+                {currentSlide.variant === "pipeline" ? (
+                  <CnnPipelineDiagram />
+                ) : (
+                  <ul className="space-y-2 rounded-xl border border-slate-200 bg-white p-4">
+                    {(currentSlide.bullets ?? []).map((bullet) => (
+                      <li
+                        key={bullet}
+                        className="flex items-start gap-2.5 text-xs leading-relaxed text-slate-700 sm:text-sm"
+                      >
+                        <span
+                          className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#2563EB]"
+                          aria-hidden="true"
+                        />
+                        <span>{bullet}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              <p className="tabular-nums text-[11px] text-slate-500">
+                {currentSlide.note}
               </p>
             </div>
-
-            <div className="my-4">
-              {currentSlide.variant === "pipeline" ? (
-                <CnnPipelineDiagram />
-              ) : (
-                <ul className="space-y-2 rounded-xl border border-slate-200 bg-white p-4">
-                  {(currentSlide.bullets ?? []).map((bullet) => (
-                    <li
-                      key={bullet}
-                      className="flex items-start gap-2.5 text-xs leading-relaxed text-slate-700 sm:text-sm"
-                    >
-                      <span
-                        className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#2563EB]"
-                        aria-hidden="true"
-                      />
-                      <span>{bullet}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-
-            <p className="tabular-nums text-[11px] text-slate-500">
-              {currentSlide.note}
-            </p>
           </div>
 
           {/* Dark slide player control bar */}
           <div className="bg-slate-900 px-3 py-2 text-white">
+            {/* Continuous draggable timeline scrub bar */}
             <div
-              role="slider"
-              tabIndex={0}
-              aria-label="Postęp lekcji demonstracyjnej"
-              aria-valuemin={1}
-              aria-valuemax={DEMO_SLIDES.length}
-              aria-valuenow={slideIndex + 1}
-              onClick={(event) => {
+              className="group relative mb-2 flex h-4 items-center"
+              onMouseMove={(event) => {
                 const rect = event.currentTarget.getBoundingClientRect();
+                if (rect.width <= 0) return;
                 const ratio = Math.min(
                   1,
                   Math.max(0, (event.clientX - rect.left) / rect.width),
                 );
-                const next = Math.min(
-                  DEMO_SLIDES.length - 1,
-                  Math.floor(ratio * DEMO_SLIDES.length),
+                const hoverTime = ratio * TOTAL_DEMO_SEC;
+                const hoverSlide = Math.min(
+                  DEMO_SLIDES.length,
+                  Math.floor(hoverTime / DEMO_SLIDE_DURATION_SEC) + 1,
                 );
-                onSlideIndexChange(next);
+                setHoverPreview({
+                  pct: ratio * 100,
+                  timeSec: hoverTime,
+                  slideNum: hoverSlide,
+                });
               }}
-              onKeyDown={(event) => {
-                if (event.key === "ArrowRight") {
-                  onSlideIndexChange(
-                    Math.min(DEMO_SLIDES.length - 1, slideIndex + 1),
-                  );
-                } else if (event.key === "ArrowLeft") {
-                  onSlideIndexChange(Math.max(0, slideIndex - 1));
-                }
-              }}
-              className="relative mb-2 h-1.5 w-full cursor-pointer rounded-full bg-slate-700"
+              onMouseLeave={() => setHoverPreview(null)}
             >
-              <div
-                className="h-full rounded-full bg-[#3B82F6] transition-[width] duration-200"
-                style={{ width: `${progressPct}%` }}
-              />
+              {hoverPreview ? (
+                <div
+                  className="pointer-events-none absolute -top-7 z-20 -translate-x-1/2 whitespace-nowrap rounded-md bg-slate-800 px-2 py-0.5 font-mono text-[10px] font-medium text-slate-100 shadow-md ring-1 ring-white/10"
+                  style={{
+                    left: `clamp(2.75rem, ${hoverPreview.pct}%, calc(100% - 2.75rem))`,
+                  }}
+                >
+                  {formatDurationShort(hoverPreview.timeSec * 1000)} • Slajd{" "}
+                  {hoverPreview.slideNum}
+                </div>
+              ) : null}
+
+              <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-slate-700 transition-[height] duration-150 group-hover:h-2">
+                <div
+                  className="h-full rounded-full bg-[#3B82F6]"
+                  style={{ width: `${progressPct}%` }}
+                />
+                {/* Subtle slide boundary ticks */}
+                {DEMO_SLIDES.slice(1).map((slide, idx) => {
+                  const pct = ((idx + 1) / DEMO_SLIDES.length) * 100;
+                  return (
+                    <span
+                      key={slide.tag}
+                      className="pointer-events-none absolute inset-y-0 w-px bg-slate-900/60"
+                      style={{ left: `${pct}%` }}
+                      aria-hidden="true"
+                    />
+                  );
+                })}
+              </div>
+
               <span
-                className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-xs"
+                className="pointer-events-none absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-xs ring-2 ring-[#3B82F6]/30 transition-transform duration-150 group-hover:scale-110"
                 style={{ left: `${progressPct}%` }}
                 aria-hidden="true"
+              />
+
+              <input
+                type="range"
+                min={0}
+                max={TOTAL_DEMO_SEC}
+                step={0.1}
+                value={clampedTime}
+                aria-label="Oś czasu lekcji demonstracyjnej"
+                aria-valuetext={`${formatDurationShort(clampedTime * 1000)} z ${formatDurationShort(TOTAL_DEMO_SEC * 1000)}, slajd ${slideIndex + 1} z ${DEMO_SLIDES.length}`}
+                onChange={(event) => {
+                  onDemoTimeChange(Number(event.target.value));
+                }}
+                className="absolute inset-0 -my-1.5 h-7 w-full cursor-pointer opacity-0"
               />
             </div>
 
@@ -472,7 +545,7 @@ export function LecturePlayer({
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
-                  onClick={() => onDemoPlayingChange(!demoPlaying)}
+                  onClick={handlePlayPause}
                   aria-label={
                     demoPlaying ? "Wstrzymaj lekcję" : "Odtwórz lekcję"
                   }
@@ -486,64 +559,39 @@ export function LecturePlayer({
                 </button>
                 <button
                   type="button"
-                  onClick={() =>
-                    onSlideIndexChange(
-                      (slideIndex - 1 + DEMO_SLIDES.length) %
-                        DEMO_SLIDES.length,
-                    )
-                  }
+                  onClick={handlePrevSlide}
+                  disabled={clampedTime <= 0}
                   aria-label="Poprzedni slajd"
-                  className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-slate-300 hover:bg-slate-800 hover:text-white"
+                  className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-slate-300 hover:bg-slate-800 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <SkipBack className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
                 <button
                   type="button"
-                  onClick={() =>
-                    onSlideIndexChange((slideIndex + 1) % DEMO_SLIDES.length)
-                  }
+                  onClick={handleNextSlide}
+                  disabled={slideIndex >= DEMO_SLIDES.length - 1}
                   aria-label="Następny slajd"
-                  className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-slate-300 hover:bg-slate-800 hover:text-white"
+                  className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-slate-300 hover:bg-slate-800 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <SkipForward className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
                 <span className="tabular-nums ml-1 font-mono text-[11px] text-slate-300">
-                  {formatDurationShort(currentDemoSec * 1000)} /{" "}
+                  {formatDurationShort(clampedTime * 1000)} /{" "}
                   {formatDurationShort(TOTAL_DEMO_SEC * 1000)}
                 </span>
               </div>
 
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-2">
+                <span className="tabular-nums hidden font-mono text-[11px] text-slate-400 sm:inline">
+                  Slajd {slideIndex + 1} / {DEMO_SLIDES.length}
+                </span>
                 <button
                   type="button"
                   onClick={onDemoSpeedCycle}
+                  aria-label={`Prędkość odtwarzania: ${formatSpeed(demoSpeed)}`}
                   className="tabular-nums cursor-pointer rounded-md bg-slate-800 px-2 py-0.5 font-mono text-[11px] font-medium text-slate-200 hover:bg-slate-700"
                 >
-                  {demoSpeed.toFixed(demoSpeed === 1 ? 1 : 2)}×
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    onSlideIndexChange(Math.max(0, slideIndex - 1))
-                  }
-                  disabled={slideIndex === 0}
-                  aria-label="Wstecz"
-                  className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-slate-300 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    onSlideIndexChange(
-                      Math.min(DEMO_SLIDES.length - 1, slideIndex + 1),
-                    )
-                  }
-                  disabled={slideIndex === DEMO_SLIDES.length - 1}
-                  aria-label="Dalej"
-                  className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-slate-300 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                  {formatSpeed(demoSpeed)}
                 </button>
               </div>
             </div>
@@ -579,7 +627,7 @@ export function LecturePlayer({
       <Card
         className={["overflow-hidden", className].filter(Boolean).join(" ")}
       >
-        <details>
+        <details className="lecture-details">
           <summary className="flex cursor-pointer items-center justify-between gap-2 px-3.5 py-2.5 select-none focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#2563EB]">
             <span className="flex min-w-0 items-center gap-2 text-xs font-semibold text-slate-800">
               {source.kind === "empty" ? (

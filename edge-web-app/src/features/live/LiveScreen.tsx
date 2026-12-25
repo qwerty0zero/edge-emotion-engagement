@@ -24,7 +24,11 @@ import { MODEL_ORDER, MODEL_THEME } from "../../constants/theme";
 import type { ModelId } from "../../ml";
 import { CameraPreview } from "./CameraPreview";
 import { EngagementCard } from "./EngagementCard";
-import { LecturePlayer, type LectureSource } from "./LecturePlayer";
+import {
+  LecturePlayer,
+  type LectureSource,
+  TOTAL_DEMO_SEC,
+} from "./LecturePlayer";
 import { ModelSelectorSheet } from "./ModelSelectorSheet";
 import type { AnalysisPipelineState } from "./useAnalysisPipeline";
 
@@ -41,7 +45,7 @@ const MODEL_OPTIONS: readonly SelectOption[] = MODEL_ORDER.map((id) => ({
   colorDot: MODEL_THEME[id].color,
 }));
 
-const DEMO_SPEEDS = [1, 1.25, 1.5] as const;
+const DEMO_SPEEDS = [1, 1.25, 1.5, 2] as const;
 
 export function LiveScreen({ pipeline, onNavigateTab }: LiveScreenProps) {
   const [lectureCollapsed, setLectureCollapsed] = useState(false);
@@ -49,7 +53,7 @@ export function LiveScreen({ pipeline, onNavigateTab }: LiveScreenProps) {
   const [lectureSource, setLectureSource] = useState<LectureSource>({
     kind: "empty",
   });
-  const [slideIndex, setSlideIndex] = useState(3); // Slide 4/8: CNN Architecture
+  const [demoTimeSec, setDemoTimeSec] = useState(0);
   const [demoPlaying, setDemoPlaying] = useState(false);
   const [demoSpeedIdx, setDemoSpeedIdx] = useState(0);
 
@@ -62,6 +66,28 @@ export function LiveScreen({ pipeline, onNavigateTab }: LiveScreenProps) {
     };
   }, [lectureSource]);
 
+  const demoSpeed = DEMO_SPEEDS[demoSpeedIdx] ?? 1;
+
+  // Single continuous playback timer shared by desktop & mobile LecturePlayer instances
+  useEffect(() => {
+    if (lectureSource.kind !== "demo" || !demoPlaying) return;
+    let lastTick = performance.now();
+    const timer = window.setInterval(() => {
+      const now = performance.now();
+      const deltaSec = ((now - lastTick) / 1000) * demoSpeed;
+      lastTick = now;
+      setDemoTimeSec((prev) => {
+        const next = prev + deltaSec;
+        if (next >= TOTAL_DEMO_SEC) {
+          setDemoPlaying(false);
+          return TOTAL_DEMO_SEC;
+        }
+        return next;
+      });
+    }, 100);
+    return () => window.clearInterval(timer);
+  }, [lectureSource.kind, demoPlaying, demoSpeed]);
+
   const isRunning = pipeline.status === "running";
   const isPaused = pipeline.status === "paused";
   const isLoading = pipeline.status === "loading";
@@ -69,7 +95,6 @@ export function LiveScreen({ pipeline, onNavigateTab }: LiveScreenProps) {
 
   const activeModelTheme = MODEL_THEME[pipeline.modelId];
   const timerFormatted = formatDurationShort(pipeline.elapsedSec * 1000);
-  const demoSpeed = DEMO_SPEEDS[demoSpeedIdx] ?? 1;
 
   const handleSelectFile = (file: File): void => {
     const objectUrl = URL.createObjectURL(file);
@@ -78,7 +103,7 @@ export function LiveScreen({ pipeline, onNavigateTab }: LiveScreenProps) {
   };
 
   const handleStartDemo = (): void => {
-    setSlideIndex(3);
+    setDemoTimeSec(0);
     setDemoPlaying(true);
     setLectureSource({ kind: "demo" });
   };
@@ -348,8 +373,8 @@ export function LiveScreen({ pipeline, onNavigateTab }: LiveScreenProps) {
             source={lectureSource}
             onSelectFile={handleSelectFile}
             onStartDemo={handleStartDemo}
-            slideIndex={slideIndex}
-            onSlideIndexChange={setSlideIndex}
+            demoTimeSec={demoTimeSec}
+            onDemoTimeChange={setDemoTimeSec}
             demoPlaying={demoPlaying}
             onDemoPlayingChange={setDemoPlaying}
             demoSpeed={demoSpeed}
@@ -366,8 +391,8 @@ export function LiveScreen({ pipeline, onNavigateTab }: LiveScreenProps) {
                 source={lectureSource}
                 onSelectFile={handleSelectFile}
                 onStartDemo={handleStartDemo}
-                slideIndex={slideIndex}
-                onSlideIndexChange={setSlideIndex}
+                demoTimeSec={demoTimeSec}
+                onDemoTimeChange={setDemoTimeSec}
                 demoPlaying={demoPlaying}
                 onDemoPlayingChange={setDemoPlaying}
                 demoSpeed={demoSpeed}
@@ -382,7 +407,7 @@ export function LiveScreen({ pipeline, onNavigateTab }: LiveScreenProps) {
           className={[
             "order-2",
             lectureCollapsed
-              ? "lg:col-start-1 lg:row-span-2 lg:row-start-1"
+              ? "lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:h-full"
               : "lg:col-start-2 lg:row-start-1",
           ].join(" ")}
         >
@@ -401,6 +426,7 @@ export function LiveScreen({ pipeline, onNavigateTab }: LiveScreenProps) {
             onGoToBenchmark={() => onNavigateTab("benchmark")}
             videoRef={pipeline.videoRef}
             canvasRef={pipeline.canvasRef}
+            expanded={lectureCollapsed}
           />
         </div>
 
