@@ -5,12 +5,16 @@ ml-pipeline/data/raw/
 *.pt
 *.pth
 *.mp4
+ml-pipeline/artifacts/onnx/*.onnx
+*.onnx.data
 
 # Node / Web build
 node_modules/
 dist/
 dist-ssr/
 *.local
+edge-web-app/public/ort/
+edge-web-app/public/mediapipe/
 
 # Python
 .venv/

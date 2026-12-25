@@ -1,0 +1,73 @@
+{
+  "image_size": 224,
+  "mean": [0.485, 0.456, 0.406],
+  "std": [0.229, 0.224, 0.225],
+  "classes": [
+    {
+      "id": 0,
+      "en": "Surprise",
+      "pl": "Zaskoczenie"
+    },
+    {
+      "id": 1,
+      "en": "Fear",
+      "pl": "Strach"
+    },
+    {
+      "id": 2,
+      "en": "Disgust",
+      "pl": "Wstręt"
+    },
+    {
+      "id": 3,
+      "en": "Happiness",
+      "pl": "Szczęście"
+    },
+    {
+      "id": 4,
+      "en": "Sadness",
+      "pl": "Smutek"
+    },
+    {
+      "id": 5,
+      "en": "Anger",
+      "pl": "Złość"
+    },
+    {
+      "id": 6,
+      "en": "Neutral",
+      "pl": "Neutralny"
+    }
+  ],
+  "default_model": "mobilenetv3_small_100_int8",
+  "models": [
+    {
+      "id": "mobilenetv3_small_100_fp32",
+      "architecture": "mobilenetv3_small_100",
+      "label": "MobileNetV3-Small (FP32)",
+      "precision": "fp32",
+      "file": "mobilenetv3_small_100_fp32.onnx"
+    },
+    {
+      "id": "mobilenetv3_small_100_int8",
+      "architecture": "mobilenetv3_small_100",
+      "label": "MobileNetV3-Small (INT8)",
+      "precision": "int8",
+      "file": "mobilenetv3_small_100_int8.onnx"
+    },
+    {
+      "id": "efficientnet_b0_fp32",
+      "architecture": "efficientnet_b0",
+      "label": "EfficientNet-B0 (FP32)",
+      "precision": "fp32",
+      "file": "efficientnet_b0_fp32.onnx"
+    },
+    {
+      "id": "efficientnet_b0_int8",
+      "architecture": "efficientnet_b0",
+      "label": "EfficientNet-B0 (INT8)",
+      "precision": "int8",
+      "file": "efficientnet_b0_int8.onnx"
+    }
+  ]
+}
