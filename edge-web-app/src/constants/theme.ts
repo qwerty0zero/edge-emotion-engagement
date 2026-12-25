@@ -41,6 +41,8 @@ export interface ModelTheme {
   readonly id: ModelId;
   readonly label: string;
   readonly shortLabel: string;
+  readonly compactCode: string;
+  readonly sizeLabel: string;
   readonly precision: "FP32" | "INT8";
   readonly color: string;
   readonly lineStyle: "solid" | "dashed";
@@ -135,7 +137,9 @@ export const MODEL_THEME: Readonly<Record<ModelId, ModelTheme>> = {
   mobilenetv3_small_100_fp32: {
     id: "mobilenetv3_small_100_fp32",
     label: "MobileNetV3-Small (FP32)",
-    shortLabel: "MobileNetV3 FP32",
+    shortLabel: "MobileNetV3-Small FP32",
+    compactCode: "MV3 FP32",
+    sizeLabel: "6,08 MiB",
     precision: "FP32",
     color: "#2563EB",
     lineStyle: "solid",
@@ -144,7 +148,9 @@ export const MODEL_THEME: Readonly<Record<ModelId, ModelTheme>> = {
   mobilenetv3_small_100_int8: {
     id: "mobilenetv3_small_100_int8",
     label: "MobileNetV3-Small (INT8)",
-    shortLabel: "MobileNetV3 INT8",
+    shortLabel: "MobileNetV3-Small INT8",
+    compactCode: "MV3 INT8",
+    sizeLabel: "1,70 MiB",
     precision: "INT8",
     color: "#06B6D4",
     lineStyle: "dashed",
@@ -154,6 +160,8 @@ export const MODEL_THEME: Readonly<Record<ModelId, ModelTheme>> = {
     id: "efficientnet_b0_fp32",
     label: "EfficientNet-B0 (FP32)",
     shortLabel: "EfficientNet-B0 FP32",
+    compactCode: "EN0 FP32",
+    sizeLabel: "15,79 MiB",
     precision: "FP32",
     color: "#7C3AED",
     lineStyle: "solid",
@@ -163,6 +171,8 @@ export const MODEL_THEME: Readonly<Record<ModelId, ModelTheme>> = {
     id: "efficientnet_b0_int8",
     label: "EfficientNet-B0 (INT8)",
     shortLabel: "EfficientNet-B0 INT8",
+    compactCode: "EN0 INT8",
+    sizeLabel: "4,91 MiB",
     precision: "INT8",
     color: "#EC4899",
     lineStyle: "dashed",

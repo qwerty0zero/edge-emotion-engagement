@@ -1,15 +1,16 @@
 import {
-  Activity,
-  BarChart3,
-  FileText,
+  Layers,
   Menu,
+  ScanFace,
   ShieldCheck,
+  TrendingUp,
+  Video,
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState, ViewTransition } from "react";
 
 import { Badge } from "../ui";
-import { type AppTab, getTabLabel, NAV_ITEMS } from "./navigation";
+import { type AppTab, NAV_ITEMS } from "./navigation";
 
 export interface AppHeaderProps {
   readonly activeTab: AppTab;
@@ -22,11 +23,11 @@ export interface AppHeaderProps {
 const renderTabIcon = (tab: AppTab) => {
   switch (tab) {
     case "live":
-      return <Activity className="h-4 w-4" aria-hidden="true" />;
+      return <Video className="h-4 w-4 shrink-0" aria-hidden="true" />;
     case "report":
-      return <FileText className="h-4 w-4" aria-hidden="true" />;
+      return <TrendingUp className="h-4 w-4 shrink-0" aria-hidden="true" />;
     case "benchmark":
-      return <BarChart3 className="h-4 w-4" aria-hidden="true" />;
+      return <Layers className="h-4 w-4 shrink-0" aria-hidden="true" />;
   }
 };
 
@@ -36,7 +37,7 @@ export function BrandLogo() {
       className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#2563EB] text-white shadow-xs"
       aria-hidden="true"
     >
-      <Activity className="h-5 w-5" strokeWidth={2.25} />
+      <ScanFace className="h-5 w-5" strokeWidth={2.1} />
     </div>
   );
 }
@@ -84,7 +85,7 @@ export function AppHeader({
   return (
     <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
       {/* Desktop header (md+) */}
-      <div className="mx-auto hidden h-16 max-w-7xl items-center justify-between gap-4 px-6 md:flex">
+      <div className="mx-auto hidden h-16 max-w-[1440px] items-center justify-between gap-4 px-6 md:flex">
         <button
           type="button"
           onClick={() => onTabChange("live")}
@@ -120,7 +121,7 @@ export function AppHeader({
                   "relative inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-colors duration-150",
                   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB]",
                   isActive
-                    ? "text-slate-900"
+                    ? "text-[#2563EB]"
                     : "text-slate-600 hover:text-slate-900",
                 ].join(" ")}
               >
@@ -171,23 +172,18 @@ export function AppHeader({
 
       {/* Mobile header (< md) */}
       <div className="flex h-14 items-center justify-between gap-2 px-3 md:hidden">
-        <div className="flex min-w-0 items-center gap-2">
+        <div className="flex min-w-0 items-center gap-1.5">
           <button
             type="button"
             onClick={onOpenMenu}
             aria-label="Otwórz menu nawigacji"
-            className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-700 transition-colors hover:bg-slate-100 active:bg-slate-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB]"
+            className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-800 transition-colors hover:bg-slate-100 active:bg-slate-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB]"
           >
             <Menu className="h-5 w-5" aria-hidden="true" />
           </button>
-          <div className="min-w-0 leading-tight">
-            <span className="block truncate text-sm font-semibold text-slate-900">
-              {getTabLabel(activeTab)}
-            </span>
-            <span className="block truncate text-[11px] text-slate-500">
-              EdgeEngage
-            </span>
-          </div>
+          <span className="truncate text-[17px] font-semibold tracking-tight text-slate-900">
+            EdgeEngage
+          </span>
         </div>
 
         <div ref={popoverRef} className="relative shrink-0">
@@ -201,7 +197,8 @@ export function AppHeader({
             <Badge
               variant="privacy"
               size="sm"
-              icon={<ShieldCheck className="h-3 w-3" />}
+              icon={<ShieldCheck className="h-3.5 w-3.5" />}
+              className="px-2.5 py-1 text-xs"
             >
               Edge AI
             </Badge>

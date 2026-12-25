@@ -16,6 +16,7 @@ export interface DialogSheetProps {
   readonly variant: DialogSheetVariant;
   readonly title: string;
   readonly subtitle?: string;
+  readonly headerContent?: ReactNode;
   readonly children: ReactNode;
   readonly footer?: ReactNode;
   readonly className?: string;
@@ -32,6 +33,7 @@ export function DialogSheet({
   variant,
   title,
   subtitle,
+  headerContent,
   children,
   footer,
   className = "",
@@ -69,7 +71,8 @@ export function DialogSheet({
     <dialog
       ref={dialogRef}
       data-sheet={variant}
-      aria-labelledby={titleId}
+      aria-labelledby={headerContent ? undefined : titleId}
+      aria-label={headerContent ? title : undefined}
       onCancel={handleCancel}
       onClick={handleBackdropClick}
     >
@@ -91,17 +94,21 @@ export function DialogSheet({
         ) : null}
 
         <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3.5">
-          <div className="min-w-0">
-            <h2
-              id={titleId}
-              className="truncate text-sm font-semibold text-slate-900"
-            >
-              {title}
-            </h2>
-            {subtitle ? (
-              <p className="truncate text-xs text-slate-500">{subtitle}</p>
-            ) : null}
-          </div>
+          {headerContent ? (
+            <div className="min-w-0 flex-1">{headerContent}</div>
+          ) : (
+            <div className="min-w-0">
+              <h2
+                id={titleId}
+                className="truncate text-sm font-semibold text-slate-900"
+              >
+                {title}
+              </h2>
+              {subtitle ? (
+                <p className="truncate text-xs text-slate-500">{subtitle}</p>
+              ) : null}
+            </div>
+          )}
           <button
             type="button"
             onClick={onClose}

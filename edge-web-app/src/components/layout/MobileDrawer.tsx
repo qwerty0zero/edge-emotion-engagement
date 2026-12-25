@@ -1,10 +1,9 @@
 import {
-  Activity,
-  BarChart3,
-  Cpu,
-  FileText,
-  Lock,
+  ChevronRight,
+  Layers,
   ShieldCheck,
+  TrendingUp,
+  Video,
 } from "lucide-react";
 
 import type { BackendProvider } from "../../ml";
@@ -19,19 +18,29 @@ export interface MobileDrawerProps {
   readonly onTabChange: (tab: AppTab) => void;
   readonly isRecording: boolean;
   readonly lastReportDurationMs: number | null;
-  readonly backend: BackendProvider | null;
+  readonly backend: BackendProvider;
+  readonly numThreads: number | null;
   readonly crossOriginIsolated: boolean;
 }
 
 const renderDrawerIcon = (tab: AppTab) => {
   switch (tab) {
     case "live":
-      return <Activity className="h-5 w-5 shrink-0" aria-hidden="true" />;
+      return <Video className="h-5 w-5 shrink-0" aria-hidden="true" />;
     case "report":
-      return <FileText className="h-5 w-5 shrink-0" aria-hidden="true" />;
+      return <TrendingUp className="h-5 w-5 shrink-0" aria-hidden="true" />;
     case "benchmark":
-      return <BarChart3 className="h-5 w-5 shrink-0" aria-hidden="true" />;
+      return <Layers className="h-5 w-5 shrink-0" aria-hidden="true" />;
   }
+};
+
+const formatBackendLabel = (
+  backend: BackendProvider,
+  numThreads: number | null,
+): string => {
+  if (backend === "webgpu") return "WebGPU";
+  const threads = numThreads ?? 4;
+  return threads === 1 ? "WASM SIMD (1 wątek)" : `WASM SIMD (${threads} wątki)`;
 };
 
 export function MobileDrawer({
@@ -42,6 +51,7 @@ export function MobileDrawer({
   isRecording,
   lastReportDurationMs,
   backend,
+  numThreads,
   crossOriginIsolated,
 }: MobileDrawerProps) {
   const handleSelect = (tab: AppTab): void => {
@@ -49,54 +59,55 @@ export function MobileDrawer({
     onClose();
   };
 
-  const backendLabel = backend ? backend.toUpperCase() : "Oczekiwanie";
-
   return (
     <DialogSheet
       open={open}
       onClose={onClose}
       variant="drawer"
       title="EdgeEngage"
-      subtitle="Analiza emocji i zaangażowania"
-      footer={
-        <div className="space-y-2 text-xs text-slate-600">
-          <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-slate-500">
-              <Cpu className="h-3.5 w-3.5" aria-hidden="true" />
-              Backend
-            </span>
-            <span className="font-mono font-medium text-slate-900">
-              {backendLabel}
-            </span>
-          </div>
-          <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-slate-500">
-              <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-              crossOriginIsolated
-            </span>
-            <span
-              className={[
-                "font-mono font-medium",
-                crossOriginIsolated ? "text-[#047857]" : "text-[#B45309]",
-              ].join(" ")}
-            >
-              {crossOriginIsolated ? "true" : "false"}
-            </span>
+      headerContent={
+        <div className="flex items-center gap-3">
+          <BrandLogo />
+          <div className="min-w-0 leading-tight">
+            <p className="truncate text-base font-semibold tracking-tight text-slate-900">
+              EdgeEngage
+            </p>
+            <p className="truncate text-xs text-slate-500">
+              System brzegowy AI
+            </p>
           </div>
         </div>
       }
-    >
-      <div className="mb-4 flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
-        <BrandLogo />
-        <div className="min-w-0 leading-tight">
-          <p className="truncate text-sm font-semibold text-slate-900">
-            EdgeEngage
-          </p>
-          <p className="truncate text-[11px] text-slate-500">
-            Przetwarzanie brzegowe AI
+      footer={
+        <div className="-mx-4 -my-3 space-y-3 bg-white px-4 py-3">
+          <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-slate-500">Backend:</span>
+              <span className="tabular-nums font-mono font-semibold text-slate-900">
+                {formatBackendLabel(backend, numThreads)}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-slate-500">crossOriginIsolated:</span>
+              <span
+                className={[
+                  "font-semibold",
+                  crossOriginIsolated ? "text-[#047857]" : "text-[#B45309]",
+                ].join(" ")}
+              >
+                {crossOriginIsolated ? "Tak" : "Nie"}
+              </span>
+            </div>
+          </div>
+          <p className="text-center text-[11px] text-slate-400">
+            Praca inżynierska • AFiB Vistula
           </p>
         </div>
-      </div>
+      }
+    >
+      <p className="mb-2 px-2 text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
+        Nawigacja
+      </p>
 
       <nav aria-label="Menu mobilne" className="flex flex-col gap-1">
         {NAV_ITEMS.map((item) => {
@@ -115,13 +126,13 @@ export function MobileDrawer({
                 "flex h-12 w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-3 text-left text-sm font-medium transition-colors",
                 "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB]",
                 isActive
-                  ? "bg-[#EFF6FF] text-[#1D4ED8]"
+                  ? "bg-[#EFF6FF] text-[#2563EB]"
                   : "text-slate-700 hover:bg-slate-100 active:bg-slate-200",
               ].join(" ")}
             >
               <span className="flex min-w-0 items-center gap-3">
                 {renderDrawerIcon(item.id)}
-                <span className="truncate">{item.label}</span>
+                <span className="truncate font-semibold">{item.label}</span>
               </span>
               {showRecordingBadge ? (
                 <Badge variant="recording" size="sm" dot pulse>
@@ -129,23 +140,31 @@ export function MobileDrawer({
                 </Badge>
               ) : null}
               {showReportDuration ? (
-                <span className="tabular-nums rounded-md bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] font-medium text-slate-600">
+                <span className="tabular-nums font-mono text-xs font-medium text-slate-500">
                   {formatDurationShort(lastReportDurationMs)}
                 </span>
+              ) : null}
+              {item.id === "benchmark" && !isActive ? (
+                <ChevronRight
+                  className="h-4 w-4 shrink-0 text-slate-400"
+                  aria-hidden="true"
+                />
               ) : null}
             </button>
           );
         })}
       </nav>
 
-      <div className="mt-5 rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] p-3.5">
+      <div className="my-4 border-t border-slate-200" />
+
+      <div className="rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] p-3.5">
         <div className="flex items-center gap-2 text-xs font-semibold text-[#047857]">
           <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>Tryb 100% lokalny (Edge AI)</span>
         </div>
         <p className="mt-1.5 text-xs leading-relaxed text-[#065F46]">
-          Modele ONNX i MediaPipe działają wyłącznie w przeglądarce. Obraz z
-          kamery nie opuszcza urządzenia (RODO, 0 żądań sieciowych).
+          Obraz z kamery nie opuszcza urządzenia. Zgodność z RODO. Zewnętrzne
+          żądania: 0.
         </p>
       </div>
     </DialogSheet>
