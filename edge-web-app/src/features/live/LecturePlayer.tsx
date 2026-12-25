@@ -153,7 +153,7 @@ function CnnPipelineDiagram() {
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-3 sm:p-4">
       <div className="flex flex-wrap items-center justify-center gap-1.5 xl:flex-nowrap xl:justify-between xl:gap-2">
-        <div className="flex min-w-[4.5rem] flex-1 flex-col items-center rounded-lg border border-blue-200 bg-accent-tint px-2 py-2.5 text-center">
+        <div className="flex min-w-18 flex-1 flex-col items-center rounded-lg border border-blue-200 bg-accent-tint px-2 py-2.5 text-center">
           <div className="flex size-8 items-center justify-center rounded-lg bg-blue-50 text-accent">
             <ImageIcon className="size-4" aria-hidden="true" />
           </div>
@@ -172,7 +172,7 @@ function CnnPipelineDiagram() {
           →
         </span>
 
-        <div className="flex min-w-[4.5rem] flex-1 flex-col items-center rounded-lg border border-slate-200 bg-white px-2 py-2.5 text-center">
+        <div className="flex min-w-18 flex-1 flex-col items-center rounded-lg border border-slate-200 bg-white px-2 py-2.5 text-center">
           <div
             className="flex h-8 items-end justify-center gap-1"
             aria-hidden="true"
@@ -196,7 +196,7 @@ function CnnPipelineDiagram() {
           →
         </span>
 
-        <div className="flex min-w-[4.75rem] flex-1 flex-col items-center rounded-lg border border-violet-200 bg-violet-50 px-2 py-2.5 text-center">
+        <div className="flex min-w-19 flex-1 flex-col items-center rounded-lg border border-violet-200 bg-violet-50 px-2 py-2.5 text-center">
           <div className="flex size-8 items-center justify-center rounded-lg bg-violet-100 text-violet-600">
             <Layers className="size-4" aria-hidden="true" />
           </div>
@@ -218,7 +218,7 @@ function CnnPipelineDiagram() {
           →
         </span>
 
-        <div className="flex min-w-[4.25rem] flex-1 flex-col items-center rounded-lg border border-slate-200 bg-white px-2 py-2.5 text-center">
+        <div className="flex min-w-17 flex-1 flex-col items-center rounded-lg border border-slate-200 bg-white px-2 py-2.5 text-center">
           <div className="flex size-8 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
             <Cpu className="size-4" aria-hidden="true" />
           </div>
@@ -237,7 +237,7 @@ function CnnPipelineDiagram() {
           →
         </span>
 
-        <div className="flex min-w-[4.75rem] flex-1 flex-col items-center rounded-lg border border-emerald-200 bg-status-high-bg px-2 py-2.5 text-center">
+        <div className="flex min-w-19 flex-1 flex-col items-center rounded-lg border border-emerald-200 bg-status-high-bg px-2 py-2.5 text-center">
           <span className="text-[10px] font-semibold text-emerald-700">
             Softmax 7 klas
           </span>
@@ -356,7 +356,7 @@ export function LecturePlayer({
           onDragLeave={() => setDragActive(false)}
           onDrop={handleDrop}
           className={[
-            "flex aspect-video w-full flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-8 text-center transition-colors md:max-h-[470px]",
+            "flex aspect-video w-full flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-8 text-center transition-colors md:max-h-117.5",
             dragActive
               ? "border-accent bg-blue-50"
               : "bg-canvas border-slate-300",
@@ -404,7 +404,7 @@ export function LecturePlayer({
             src={source.objectUrl}
             controls
             playsInline
-            className="aspect-video w-full bg-slate-950 object-contain md:max-h-[470px]"
+            className="aspect-video w-full bg-slate-950 object-contain md:max-h-117.5"
           />
         </div>
       ) : null}
@@ -414,7 +414,7 @@ export function LecturePlayer({
           key="demo"
           className="lecture-stage-enter overflow-hidden rounded-xl border border-slate-200 bg-white"
         >
-          <div className="flex min-h-[240px] w-full flex-col justify-between border-t-4 border-t-accent bg-linear-to-b from-white to-slate-50/70 p-4 sm:aspect-video sm:p-5 md:max-h-[422px]">
+          <div className="flex min-h-60 w-full flex-col justify-between border-t-4 border-t-accent bg-linear-to-b from-white to-slate-50/70 p-4 sm:aspect-video sm:p-5 md:max-h-105.5">
             <div
               key={currentSlide.tag}
               className="lecture-slide-enter flex flex-1 flex-col justify-between"
@@ -628,7 +628,7 @@ export function LecturePlayer({
         className={["overflow-hidden", className].filter(Boolean).join(" ")}
       >
         <details className="lecture-details">
-          <summary className="flex cursor-pointer items-center justify-between gap-2 px-3.5 py-2.5 select-none focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent">
+          <summary className="flex cursor-pointer items-center justify-between gap-2 px-3.5 py-2.5 select-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent">
             <span className="flex min-w-0 items-center gap-2 text-xs font-semibold text-slate-800">
               {source.kind === "empty" ? (
                 <Film

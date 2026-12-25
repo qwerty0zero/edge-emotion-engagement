@@ -138,7 +138,7 @@ export function TimelineChart({
   const gridColsClass = compact
     ? "grid-cols-[2rem_minmax(0,1fr)]"
     : "grid-cols-[2.5rem_minmax(0,1fr)]";
-  const plotHeightClass = compact ? "h-[104px]" : "h-[110px]";
+  const plotHeightClass = compact ? "h-26" : "h-27.5";
 
   return (
     <Card
@@ -337,7 +337,7 @@ export function TimelineChart({
           <span className="text-right text-[11px] leading-none font-medium text-slate-400 select-none">
             {compact ? "Emo" : "Emocje"}
           </span>
-          <div className="h-[18px] w-full overflow-hidden rounded-md border border-slate-200 bg-slate-100">
+          <div className="h-4.5 w-full overflow-hidden rounded-md border border-slate-200 bg-slate-100">
             <svg
               viewBox={`0 0 ${SVG_WIDTH} ${RIBBON_HEIGHT}`}
               preserveAspectRatio="none"

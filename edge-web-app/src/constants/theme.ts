@@ -69,8 +69,8 @@ export const ENGAGEMENT_STATUS_THEME: Readonly<
     background: "#ECFDF5",
     border: "#A7F3D0",
     labelPl: "Wysokie",
-    badgeClass: "bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]",
-    dotClass: "bg-[#10B981]",
+    badgeClass: "bg-status-high-bg text-emerald-700 border-emerald-200",
+    dotClass: "bg-status-high",
   },
   Średnie: {
     status: "Średnie",
@@ -78,8 +78,8 @@ export const ENGAGEMENT_STATUS_THEME: Readonly<
     background: "#FFFBEB",
     border: "#FDE68A",
     labelPl: "Średnie",
-    badgeClass: "bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]",
-    dotClass: "bg-[#F59E0B]",
+    badgeClass: "bg-status-medium-bg text-amber-700 border-amber-200",
+    dotClass: "bg-status-medium",
   },
   Niskie: {
     status: "Niskie",
@@ -87,8 +87,8 @@ export const ENGAGEMENT_STATUS_THEME: Readonly<
     background: "#FEF2F2",
     border: "#FECACA",
     labelPl: "Niskie",
-    badgeClass: "bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]",
-    dotClass: "bg-[#EF4444]",
+    badgeClass: "bg-status-low-bg text-red-700 border-red-200",
+    dotClass: "bg-status-low",
   },
   "Brak twarzy": {
     status: "Brak twarzy",
@@ -96,8 +96,8 @@ export const ENGAGEMENT_STATUS_THEME: Readonly<
     background: "#F1F5F9",
     border: "#CBD5E1",
     labelPl: "Brak twarzy",
-    badgeClass: "bg-[#F1F5F9] text-[#475569] border-[#CBD5E1]",
-    dotClass: "bg-[#64748B]",
+    badgeClass: "bg-surface-muted text-text-secondary border-slate-300",
+    dotClass: "bg-status-missing",
   },
 };
 

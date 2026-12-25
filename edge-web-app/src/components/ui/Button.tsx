@@ -14,15 +14,15 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANT_CLASSES: Readonly<Record<ButtonVariant, string>> = {
   primary:
-    "bg-[#2563EB] text-white border border-transparent shadow-xs hover:bg-[#1D4ED8] active:bg-[#1E40AF]",
+    "bg-accent text-white border border-transparent shadow-xs hover:bg-blue-700 active:bg-blue-800",
   secondary:
-    "bg-[#F1F5F9] text-[#0F172A] border border-transparent hover:bg-[#E2E8F0] active:bg-[#CBD5E1]",
+    "bg-surface-muted text-text-primary border border-transparent hover:bg-slate-200 active:bg-slate-300",
   outline:
-    "bg-white text-[#0F172A] border border-[#E2E8F0] hover:bg-[#F8FAFC] hover:border-[#CBD5E1] active:bg-[#F1F5F9]",
+    "bg-white text-text-primary border border-border-subtle hover:bg-canvas hover:border-slate-300 active:bg-surface-muted",
   danger:
-    "bg-[#EF4444] text-white border border-transparent shadow-xs hover:bg-[#DC2626] active:bg-[#B91C1C]",
+    "bg-status-low text-white border border-transparent shadow-xs hover:bg-red-600 active:bg-red-700",
   ghost:
-    "bg-transparent text-[#475569] border border-transparent hover:bg-[#F1F5F9] hover:text-[#0F172A] active:bg-[#E2E8F0]",
+    "bg-transparent text-text-secondary border border-transparent hover:bg-surface-muted hover:text-text-primary active:bg-slate-200",
 };
 
 const SIZE_CLASSES: Readonly<Record<ButtonSize, string>> = {
@@ -47,7 +47,7 @@ export function Button({
       disabled={disabled}
       className={[
         "inline-flex items-center justify-center font-medium transition-colors duration-150",
-        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB]",
+        "focus-visible:outline-accent focus-visible:outline-2 focus-visible:outline-offset-2",
         "disabled:cursor-not-allowed disabled:opacity-50",
         "cursor-pointer select-none whitespace-nowrap",
         VARIANT_CLASSES[variant],

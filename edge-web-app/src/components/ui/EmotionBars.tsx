@@ -126,7 +126,7 @@ export function EmotionBars({
         className={["overflow-hidden", className].filter(Boolean).join(" ")}
       >
         <details open className="group">
-          <summary className="flex cursor-pointer items-center justify-between gap-2 px-4 py-3 select-none focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent">
+          <summary className="flex cursor-pointer items-center justify-between gap-2 px-4 py-3 select-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent">
             <h2 className="text-sm font-semibold text-slate-900">{heading}</h2>
             <ChevronDown
               className="details-chevron size-4 shrink-0 text-slate-400"

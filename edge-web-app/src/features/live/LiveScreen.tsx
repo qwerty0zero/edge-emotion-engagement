@@ -220,7 +220,7 @@ export function LiveScreen({ pipeline, onNavigateTab }: LiveScreenProps) {
                 pipeline.warmupEnabled,
               );
             }}
-            containerClassName="min-w-0 w-[16rem] lg:w-[17.5rem] xl:w-[21rem]"
+            containerClassName="min-w-0 w-64 lg:w-70 xl:w-84"
             className="h-9 text-xs"
           />
 

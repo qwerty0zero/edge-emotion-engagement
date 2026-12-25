@@ -31,13 +31,13 @@ const VARIANT_CLASSES: Readonly<Record<BadgeVariant, string>> = {
   medium: ENGAGEMENT_STATUS_THEME.Średnie.badgeClass,
   low: ENGAGEMENT_STATUS_THEME.Niskie.badgeClass,
   missing: ENGAGEMENT_STATUS_THEME["Brak twarzy"].badgeClass,
-  privacy: "bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]",
-  fp32: "bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE]",
-  int8: "bg-[#ECFEFF] text-[#0E7490] border-[#A5F3FC]",
-  recording: "bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]",
-  warning: "bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]",
-  accent: "bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE]",
-  neutral: "bg-[#F1F5F9] text-[#475569] border-[#E2E8F0]",
+  privacy: "bg-status-high-bg text-emerald-700 border-emerald-200",
+  fp32: "bg-blue-50 text-blue-700 border-blue-200",
+  int8: "bg-cyan-50 text-cyan-700 border-cyan-200",
+  recording: "bg-status-low-bg text-red-700 border-red-200",
+  warning: "bg-status-medium-bg text-amber-700 border-amber-200",
+  accent: "bg-blue-50 text-blue-700 border-blue-200",
+  neutral: "bg-surface-muted text-text-secondary border-border-subtle",
 };
 
 const DOT_CLASSES: Readonly<Record<BadgeVariant, string>> = {
@@ -45,13 +45,13 @@ const DOT_CLASSES: Readonly<Record<BadgeVariant, string>> = {
   medium: ENGAGEMENT_STATUS_THEME.Średnie.dotClass,
   low: ENGAGEMENT_STATUS_THEME.Niskie.dotClass,
   missing: ENGAGEMENT_STATUS_THEME["Brak twarzy"].dotClass,
-  privacy: "bg-[#10B981]",
-  fp32: "bg-[#2563EB]",
-  int8: "bg-[#06B6D4]",
-  recording: "bg-[#EF4444]",
-  warning: "bg-[#F59E0B]",
-  accent: "bg-[#2563EB]",
-  neutral: "bg-[#64748B]",
+  privacy: "bg-status-high",
+  fp32: "bg-accent",
+  int8: "bg-cyan-500",
+  recording: "bg-status-low",
+  warning: "bg-status-medium",
+  accent: "bg-accent",
+  neutral: "bg-status-missing",
 };
 
 const SIZE_CLASSES: Readonly<Record<BadgeSize, string>> = {
@@ -95,7 +95,7 @@ export function Badge({
       {dot ? (
         <span
           className={[
-            "h-1.5 w-1.5 shrink-0 rounded-full",
+            "size-1.5 shrink-0 rounded-full",
             DOT_CLASSES[variant],
             pulse ? "animate-pulse" : "",
           ]

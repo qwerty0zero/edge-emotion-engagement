@@ -71,7 +71,7 @@ export function EngagementCard({
         <div className="mt-2.5 flex items-center gap-3">
           <div
             className={[
-              "tabular-nums w-[5.25rem] shrink-0 text-left text-[2.25rem] leading-none font-bold tracking-tight",
+              "tabular-nums w-21 shrink-0 text-left text-4xl leading-none font-bold tracking-tight",
               hasSample ? "text-slate-900" : "text-slate-400",
             ].join(" ")}
           >
@@ -81,7 +81,7 @@ export function EngagementCard({
           <div
             title={xaiText}
             className={[
-              "flex h-[4.25rem] min-w-0 flex-1 items-center gap-2 overflow-hidden rounded-xl border px-3 py-2 text-xs leading-[1.35]",
+              "flex h-17 min-w-0 flex-1 items-center gap-2 overflow-hidden rounded-xl border px-3 py-2 text-xs leading-[1.35]",
               hasSample
                 ? "bg-accent-tint border-blue-100 text-slate-700"
                 : "border-slate-200 bg-slate-50 text-slate-500",
@@ -147,7 +147,7 @@ export function EngagementCard({
               : "Uruchom kamerę, aby rozpocząć analizę na żywo."
           }
           className={[
-            "mt-3 flex h-[3.75rem] items-center gap-2 overflow-hidden rounded-xl border px-3 py-2 text-xs leading-[1.35]",
+            "mt-3 flex h-15 items-center gap-2 overflow-hidden rounded-xl border px-3 py-2 text-xs leading-[1.35]",
             hasSample
               ? "bg-accent-tint border-blue-100 text-slate-700"
               : "border-slate-200 bg-slate-50 text-slate-500",

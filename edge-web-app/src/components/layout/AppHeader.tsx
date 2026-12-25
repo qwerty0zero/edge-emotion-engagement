@@ -43,7 +43,7 @@ export function AppHeader({
   return (
     <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
       {/* Desktop / Tablet header (md+) */}
-      <div className="mx-auto hidden h-16 max-w-[1440px] items-center justify-between gap-4 px-4 md:flex lg:px-6">
+      <div className="mx-auto hidden h-16 max-w-360 items-center justify-between gap-4 px-4 md:flex lg:px-6">
         <button
           type="button"
           onClick={() => onTabChange("live")}

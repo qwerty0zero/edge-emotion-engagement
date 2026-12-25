@@ -128,7 +128,7 @@ export function App() {
         </ViewTransition>
       ) : null}
 
-      <main className="mx-auto w-full max-w-[1440px] flex-1 p-4 md:px-6 md:py-3.5">
+      <main className="mx-auto w-full max-w-360 flex-1 p-4 md:px-6 md:py-3.5">
         <ViewTransition
           key={activeTab}
           enter={{

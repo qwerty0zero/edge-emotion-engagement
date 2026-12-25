@@ -91,10 +91,8 @@ export function CameraPreview({
     >
       <div
         className={[
-          "relative aspect-[4/3] w-full md:aspect-[16/9] md:max-h-[268px]",
-          expanded
-            ? "lg:aspect-auto lg:h-full lg:max-h-none lg:min-h-[340px]"
-            : "",
+          "relative aspect-4/3 w-full md:aspect-video md:max-h-67",
+          expanded ? "lg:aspect-auto lg:h-full lg:max-h-none lg:min-h-85" : "",
         ]
           .filter(Boolean)
           .join(" ")}
@@ -204,11 +202,11 @@ export function CameraPreview({
                 autoPlay
                 playsInline
                 muted
-                className="size-full scale-x-[-1] object-cover"
+                className="size-full -scale-x-100 object-cover"
               />
               <canvas
                 ref={canvasRef}
-                className="pointer-events-none absolute inset-0 size-full scale-x-[-1] object-cover"
+                className="pointer-events-none absolute inset-0 size-full -scale-x-100 object-cover"
               />
 
               {/* Top translucent telemetry & toggle pills */}
