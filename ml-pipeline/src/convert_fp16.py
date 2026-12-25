@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import base64
 import io
 import json
@@ -23,12 +24,21 @@ GOLDEN_SAMPLES_PATH = PUBLIC_MODELS_DIR / "golden_samples.json"
 
 SEED = 42
 ARCHITECTURES: tuple[str, ...] = ("mobilenetv3_small_100", "efficientnet_b0")
-FALLBACK_OP_BLOCK_LISTS: tuple[list[str] | None, ...] = (
-    None,
-    ["BatchNormalization", "ReduceMean"],
-    ["BatchNormalization", "ReduceMean", "Resize", "LayerNormalization"],
-    ["BatchNormalization", "ReduceMean", "Resize", "LayerNormalization", "GlobalAveragePool", "Gemm"],
+EFFNET_OP_BLOCK_LIST: list[str] = sorted(
+    set(float16.DEFAULT_OP_BLOCK_LIST)
+    | {
+        "BatchNormalization",
+        "GlobalAveragePool",
+        "ReduceMean",
+        "Softmax",
+        "Resize",
+        "Clip",
+    }
 )
+ARCH_DEFAULT_OP_BLOCK_LISTS: dict[str, list[str] | None] = {
+    "mobilenetv3_small_100": None,
+    "efficientnet_b0": EFFNET_OP_BLOCK_LIST,
+}
 
 
 def _softmax_np(logits: np.ndarray) -> np.ndarray:
@@ -99,51 +109,70 @@ def _evaluate_parity(
     return max_logit_diff, max_prob_diff, argmax_matches, rand_diff_logits, rand_diff_probs
 
 
-def convert_architecture(arch: str, golden_inputs: list[np.ndarray]) -> None:
+def convert_architecture(
+    arch: str,
+    golden_inputs: list[np.ndarray],
+    extra_blocked_ops: list[str] | None = None,
+) -> None:
     src_path = PUBLIC_MODELS_DIR / f"{arch}_fp32.onnx"
     dst_path = PUBLIC_MODELS_DIR / f"{arch}_fp16.onnx"
     if not src_path.is_file():
         raise FileNotFoundError(f"Missing FP32 model: {src_path}")
 
-    last_error: Exception | None = None
-    for op_block_list in FALLBACK_OP_BLOCK_LISTS:
-        try:
-            model = onnx.load(str(src_path))
-            kwargs: dict[str, Any] = {"keep_io_types": True}
-            if op_block_list is not None:
-                kwargs["op_block_list"] = op_block_list
-            model_fp16 = float16.convert_float_to_float16(model, **kwargs)
-            onnx.save(model_fp16, str(dst_path))
-            _verify_io_and_model(dst_path)
-            max_l, max_p, matches, rand_l, rand_p = _evaluate_parity(
-                src_path, dst_path, golden_inputs
-            )
-            size_bytes = dst_path.stat().st_size
-            fp32_bytes = src_path.stat().st_size
-            size_mib = size_bytes / (1024 ** 2)
-            print(
-                f"[OK] {arch}_fp16.onnx | op_block_list={op_block_list} | "
-                f"bytes={size_bytes} ({size_mib:.2f} MiB, {fp32_bytes / size_bytes:.2f}x smaller) | "
-                f"rand_diff_logits={rand_l:.2e} | rand_diff_probs={rand_p:.2e} | "
-                f"golden_argmax={matches}/{len(golden_inputs)} | "
-                f"golden_diff_logits={max_l:.2e} | golden_diff_probs={max_p:.2e}"
-            )
-            if ARTIFACTS_ONNX_DIR.is_dir():
-                mirror_path = ARTIFACTS_ONNX_DIR / f"{arch}_fp16.onnx"
-                shutil.copy2(dst_path, mirror_path)
-                print(f"     Mirrored -> {mirror_path}")
-            return
-        except Exception as exc:  # noqa: BLE001
-            last_error = exc
-            print(f"[RETRY] {arch} failed with op_block_list={op_block_list}: {exc}")
+    base_block = ARCH_DEFAULT_OP_BLOCK_LISTS.get(arch)
+    op_block_list: list[str] | None
+    if extra_blocked_ops:
+        op_block_list = sorted(
+            set(base_block or float16.DEFAULT_OP_BLOCK_LIST) | set(extra_blocked_ops)
+        )
+    else:
+        op_block_list = base_block
 
-    raise RuntimeError(f"Failed to convert {arch} to FP16: {last_error}")
+    model = onnx.load(str(src_path))
+    kwargs: dict[str, Any] = {"keep_io_types": True}
+    if op_block_list is not None:
+        kwargs["op_block_list"] = op_block_list
+    model_fp16 = float16.convert_float_to_float16(model, **kwargs)
+    onnx.save(model_fp16, str(dst_path))
+    _verify_io_and_model(dst_path)
+    max_l, max_p, matches, rand_l, rand_p = _evaluate_parity(
+        src_path, dst_path, golden_inputs
+    )
+    size_bytes = dst_path.stat().st_size
+    fp32_bytes = src_path.stat().st_size
+    size_mib = size_bytes / (1024 ** 2)
+    print(
+        f"[OK] {arch}_fp16.onnx | blocked_ops={op_block_list} | "
+        f"bytes={size_bytes} ({size_mib:.2f} MiB, {fp32_bytes / size_bytes:.2f}x smaller) | "
+        f"rand_diff_logits={rand_l:.2e} | rand_diff_probs={rand_p:.2e} | "
+        f"golden_argmax={matches}/{len(golden_inputs)} | "
+        f"golden_diff_logits={max_l:.2e} | golden_diff_probs={max_p:.2e}"
+    )
+    if ARTIFACTS_ONNX_DIR.is_dir():
+        mirror_path = ARTIFACTS_ONNX_DIR / f"{arch}_fp16.onnx"
+        shutil.copy2(dst_path, mirror_path)
+        print(f"     Mirrored -> {mirror_path}")
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Convert FP32 ONNX emotion models to FP16.")
+    parser.add_argument(
+        "--arch",
+        choices=ARCHITECTURES,
+        action="append",
+        help="Architecture(s) to convert (defaults to all).",
+    )
+    parser.add_argument(
+        "--extra-block-op",
+        action="append",
+        default=[],
+        help="Additional ONNX op types to keep in FP32.",
+    )
+    args = parser.parse_args()
+    targets = tuple(args.arch) if args.arch else ARCHITECTURES
     golden_inputs, _ = _decode_golden_inputs(GOLDEN_SAMPLES_PATH)
-    for arch in ARCHITECTURES:
-        convert_architecture(arch, golden_inputs)
+    for arch in targets:
+        convert_architecture(arch, golden_inputs, args.extra_block_op or None)
 
 
 if __name__ == "__main__":

@@ -92,7 +92,16 @@ const softmax = (logits: Float32Array): number[] => {
     exps[i] = value;
     sumExp += value;
   }
-  return exps.map((val) => val / sumExp);
+  if (!Number.isFinite(sumExp) || sumExp <= 0) {
+    throw new Error(`Invalid softmax denominator: ${String(sumExp)}`);
+  }
+  const probs = exps.map((val) => val / sumExp);
+  for (let i = 0; i < probs.length; i += 1) {
+    if (!Number.isFinite(probs[i])) {
+      throw new Error(`Non-finite probability at index ${i}`);
+    }
+  }
+  return probs;
 };
 
 const runWarmup = async (
@@ -258,6 +267,14 @@ const runInference = async (
     const logitsRaw = logitsTensor.data;
     if (!(logitsRaw instanceof Float32Array)) {
       throw new Error("Expected Float32Array logits output");
+    }
+
+    for (let i = 0; i < logitsRaw.length; i += 1) {
+      if (!Number.isFinite(logitsRaw[i])) {
+        throw new Error(
+          `Non-finite logit (${String(logitsRaw[i])}) at index ${i} on ${activeBackend}`,
+        );
+      }
     }
 
     probs = softmax(logitsRaw);

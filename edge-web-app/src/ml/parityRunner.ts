@@ -151,12 +151,26 @@ export const runParitySuite = async (
             const pred = await client.predictStrict(imageData);
             totalInferMs += pred.inferenceMs;
 
+            const probsValid =
+              pred.probs.length === expected.length &&
+              pred.probs.every((p) => Number.isFinite(p));
+            if (!probsValid) {
+              throw new Error(
+                `Model returned non-finite probabilities (NaN/Infinity) on sample ${i + 1}`,
+              );
+            }
+
             if (pred.topIndex === argmax(expected)) {
               top1Matches += 1;
             }
 
             for (let c = 0; c < expected.length; c += 1) {
               const diff = Math.abs((pred.probs[c] ?? 0) - (expected[c] ?? 0));
+              if (!Number.isFinite(diff)) {
+                throw new Error(
+                  `Non-finite probability diff at sample ${i + 1}, class ${c}`,
+                );
+              }
               if (diff > maxDiff) maxDiff = diff;
             }
           }
@@ -166,11 +180,12 @@ export const runParitySuite = async (
           const meanInferMs = totalInferMs / golden.samples.length;
           const top1AllMatch = top1Matches === golden.samples.length;
           const meetsPrecisionThreshold =
-            modelEntry.precision === "fp32"
+            Number.isFinite(maxDiff) &&
+            (modelEntry.precision === "fp32"
               ? maxDiff < 1e-4
               : modelEntry.precision === "fp16"
                 ? maxDiff < 5e-2
-                : true;
+                : true);
           const status: "PASS" | "FAIL" =
             top1AllMatch && meetsPrecisionThreshold ? "PASS" : "FAIL";
 

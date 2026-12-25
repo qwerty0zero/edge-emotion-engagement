@@ -1,5 +1,5 @@
 
-pytorch2.16.0+cu132:±Ãä
+pytorch2.16.0+cu132:„Ùä
 R
 inputinput_cast_to_node_Conv_779input_cast_to_node_Conv_779"Cast*	
 to
@@ -111,9 +111,12 @@ R
     x = self.act(x)
   File "C:\Users\Admin\WebstormProjects\edge-emotion-engagement\ml-pipeline\.venv\Lib\site-packages\torch\nn\modules\activation.py", line 479, in forward
     return F.silu(input, inplace=self.inplace)
-À
-silu_1
-val_29mean	node_mean"
+H
+silu_1node_mean_input_cast_0node_mean_input_cast0"Cast*	
+to†
+Ó
+node_mean_input_cast_0
+val_29node_mean_output_cast_0	node_mean"
 ReduceMean*
 keepdims†*
 noop_with_empty_axes †J©
@@ -131,6 +134,10 @@ ReduceMean*
     x = self.se(x)
   File "C:\Users\Admin\WebstormProjects\edge-emotion-engagement\ml-pipeline\.venv\Lib\site-packages\timm\models\_efficientnet_blocks.py", line 79, in forward
     x_se = x.mean((2, 3), keepdim=True)
+H
+node_mean_output_cast_0meannode_mean_output_cast0"Cast*	
+to
+†
 ‰
 mean
  blocks.0.0.se.conv_reduce.weight
@@ -407,9 +414,12 @@ getitem_12
     x = self.act(x)
   File "C:\Users\Admin\WebstormProjects\edge-emotion-engagement\ml-pipeline\.venv\Lib\site-packages\torch\nn\modules\activation.py", line 479, in forward
     return F.silu(input, inplace=self.inplace)
-…
-silu_4
-val_29mean_1node_mean_1"
+L
+silu_4node_mean_1_input_cast_0node_mean_1_input_cast0"Cast*	
+to†
+Ó
+node_mean_1_input_cast_0
+val_29node_mean_1_output_cast_0node_mean_1"
 ReduceMean*
 keepdims†*
 noop_with_empty_axes †J•
@@ -427,6 +437,10 @@ ReduceMean*
     x = self.se(x)
   File "C:\Users\Admin\WebstormProjects\edge-emotion-engagement\ml-pipeline\.venv\Lib\site-packages\timm\models\_efficientnet_blocks.py", line 79, in forward
     x_se = x.mean((2, 3), keepdim=True)
+N
+node_mean_1_output_cast_0mean_1node_mean_1_output_cast0"Cast*	
+to
+†
 ‹
 mean_1
  blocks.1.0.se.conv_reduce.weight
@@ -709,9 +723,12 @@ getitem_21
     x = self.act(x)
   File "C:\Users\Admin\WebstormProjects\edge-emotion-engagement\ml-pipeline\.venv\Lib\site-packages\torch\nn\modules\activation.py", line 479, in forward
     return F.silu(input, inplace=self.inplace)
-…
-silu_7
-val_29mean_2node_mean_2"
+L
+silu_7node_mean_2_input_cast_0node_mean_2_input_cast0"Cast*	
+to†
+Ó
+node_mean_2_input_cast_0
+val_29node_mean_2_output_cast_0node_mean_2"
 ReduceMean*
 keepdims†*
 noop_with_empty_axes †J•
@@ -729,6 +746,10 @@ ReduceMean*
     x = self.se(x)
   File "C:\Users\Admin\WebstormProjects\edge-emotion-engagement\ml-pipeline\.venv\Lib\site-packages\timm\models\_efficientnet_blocks.py", line 79, in forward
     x_se = x.mean((2, 3), keepdim=True)
+N
+node_mean_2_output_cast_0mean_2node_mean_2_output_cast0"Cast*	
+to
+†
 ·
 mean_2
  blocks.1.1.se.conv_reduce.weight
@@ -1027,9 +1048,12 @@ getitem_30
     x = self.act(x)
   File "C:\Users\Admin\WebstormProjects\edge-emotion-engagement\ml-pipeline\.venv\Lib\site-packages\torch\nn\modules\activation.py", line 479, in forward
     return F.silu(input, inplace=self.inplace)
-À
-silu_10
-val_29mean_3node_mean_3"
+M
+silu_10node_mean_3_input_cast_0node_mean_3_input_cast0"Cast*	
+to†
+Ô
+node_mean_3_input_cast_0
+val_29node_mean_3_output_cast_0node_mean_3"
 ReduceMean*
 keepdims†*
 noop_with_empty_axes †J•
@@ -1047,6 +1071,10 @@ ReduceMean*
     x = self.se(x)
   File "C:\Users\Admin\WebstormProjects\edge-emotion-engagement\ml-pipeline\.venv\Lib\site-packages\timm\models\_efficientnet_blocks.py", line 79, in forward
     x_se = x.mean((2, 3), keepdim=True)
+N
+node_mean_3_output_cast_0mean_3node_mean_3_output_cast0"Cast*	
+to
+†
 ·
 mean_3
  blocks.2.0.se.conv_reduce.weight
@@ -1329,9 +1357,12 @@ getitem_39
     x = self.act(x)
   File "C:\Users\Admin\WebstormProjects\edge-emotion-engagement\ml-pipeline\.venv\Lib\site-packages\torch\nn\modules\activation.py", line 479, in forward
     return F.silu(input, inplace=self.inplace)
-À
-silu_13
-val_29mean_4node_mean_4"
+M
+silu_13node_mean_4_input_cast_0node_mean_4_input_cast0"Cast*	
+to†
+Ô
+node_mean_4_input_cast_0
+val_29node_mean_4_output_cast_0node_mean_4"
 ReduceMean*
 keepdims†*
 noop_with_empty_axes †J•
@@ -1349,6 +1380,10 @@ ReduceMean*
     x = self.se(x)
   File "C:\Users\Admin\WebstormProjects\edge-emotion-engagement\ml-pipeline\.venv\Lib\site-packages\timm\models\_efficientnet_blocks.py", line 79, in forward
     x_se = x.mean((2, 3), keepdim=True)
+N
+node_mean_4_output_cast_0mean_4node_mean_4_output_cast0"Cast*	
+to
+†
 ·
 mean_4
  blocks.2.1.se.conv_reduce.weight
@@ -1648,9 +1683,12 @@ getitem_48
     x = self.act(x)
   File "C:\Users\Admin\WebstormProjects\edge-emotion-engagement\ml-pipeline\.venv\Lib\site-packages\torch\nn\modules\activation.py", line 479, in forward
     return F.silu(input, inplace=self.inplace)
-À
-silu_16
-val_29mean_5node_mean_5"
+M
+silu_16node_mean_5_input_cast_0node_mean_5_input_cast0"Cast*	
+to†
+Ô
+node_mean_5_input_cast_0
+val_29node_mean_5_output_cast_0node_mean_5"
 ReduceMean*
 keepdims†*
 noop_with_empty_axes †J•
@@ -1668,6 +1706,10 @@ ReduceMean*
     x = self.se(x)
   File "C:\Users\Admin\WebstormProjects\edge-emotion-engagement\ml-pipeline\.venv\Lib\site-packages\timm\models\_efficientnet_blocks.py", line 79, in forward
     x_se = x.mean((2, 3), keepdim=True)
+N
+node_mean_5_output_cast_0mean_5node_mean_5_output_cast0"Cast*	
+to
+†
 ·
 mean_5
  blocks.3.0.se.conv_reduce.weight
@@ -1950,9 +1992,12 @@ getitem_57
     x = self.act(x)
   File "C:\Users\Admin\WebstormProjects\edge-emotion-engagement\ml-pipeline\.venv\Lib\site-packages\torch\nn\modules\activation.py", line 479, in forward
     return F.silu(input, inplace=self.inplace)
-À
-silu_19
-val_29mean_6node_mean_6"
+M
+silu_19node_mean_6_input_cast_0node_mean_6_input_cast0"Cast*	
+to†
+Ô
+node_mean_6_input_cast_0
+val_29node_mean_6_output_cast_0node_mean_6"
 ReduceMean*
 keepdims†*
 noop_with_empty_axes †J•
@@ -1970,6 +2015,10 @@ ReduceMean*
     x = self.se(x)
   File "C:\Users\Admin\WebstormProjects\edge-emotion-engagement\ml-pipeline\.venv\Lib\site-packages\timm\models\_efficientnet_blocks.py", line 79, in forward
     x_se = x.mean((2, 3), keepdim=True)
+N
+node_mean_6_output_cast_0mean_6node_mean_6_output_cast0"Cast*	
+to
+†
 ·
 mean_6
  blocks.3.1.se.conv_reduce.weight
@@ -2269,9 +2318,12 @@ getitem_66
     x = self.act(x)
   File "C:\Users\Admin\WebstormProjects\edge-emotion-engagement\ml-pipeline\.venv\Lib\site-packages\torch\nn\modules\activation.py", line 479, in forward
     return F.silu(input, inplace=self.inplace)
-À
-silu_22
-val_29mean_7node_mean_7"
+M
+silu_22node_mean_7_input_cast_0node_mean_7_input_cast0"Cast*	
+to†
+Ô
+node_mean_7_input_cast_0
+val_29node_mean_7_output_cast_0node_mean_7"
 ReduceMean*
 keepdims†*
 noop_with_empty_axes †J•
@@ -2289,6 +2341,10 @@ ReduceMean*
     x = self.se(x)
   File "C:\Users\Admin\WebstormProjects\edge-emotion-engagement\ml-pipeline\.venv\Lib\site-packages\timm\models\_efficientnet_blocks.py", line 79, in forward
     x_se = x.mean((2, 3), keepdim=True)
+N
+node_mean_7_output_cast_0mean_7node_mean_7_output_cast0"Cast*	
+to
+†
 ·
 mean_7
  blocks.3.2.se.conv_reduce.weight
@@ -2587,9 +2643,12 @@ getitem_75
     x = self.act(x)
   File "C:\Users\Admin\WebstormProjects\edge-emotion-engagement\ml-pipeline\.venv\Lib\site-packages\torch\nn\modules\activation.py", line 479, in forward
     return F.silu(input, inplace=self.inplace)
-À
-silu_25
-val_29mean_8node_mean_8"
+M
+silu_25node_mean_8_input_cast_0node_mean_8_input_cast0"Cast*	
+to†
+Ô
+node_mean_8_input_cast_0
+val_29node_mean_8_output_cast_0node_mean_8"
 ReduceMean*
 keepdims†*
 noop_with_empty_axes †J•
@@ -2607,6 +2666,10 @@ ReduceMean*
     x = self.se(x)
   File "C:\Users\Admin\WebstormProjects\edge-emotion-engagement\ml-pipeline\.venv\Lib\site-packages\timm\models\_efficientnet_blocks.py", line 79, in forward
     x_se = x.mean((2, 3), keepdim=True)
+N
+node_mean_8_output_cast_0mean_8node_mean_8_output_cast0"Cast*	
+to
+†
 ·
 mean_8
  blocks.4.0.se.conv_reduce.weight
@@ -2889,9 +2952,12 @@ getitem_84
     x = self.act(x)
   File "C:\Users\Admin\WebstormProjects\edge-emotion-engagement\ml-pipeline\.venv\Lib\site-packages\torch\nn\modules\activation.py", line 479, in forward
     return F.silu(input, inplace=self.inplace)
-À
-silu_28
-val_29mean_9node_mean_9"
+M
+silu_28node_mean_9_input_cast_0node_mean_9_input_cast0"Cast*	
+to†
+Ô
+node_mean_9_input_cast_0
+val_29node_mean_9_output_cast_0node_mean_9"
 ReduceMean*
 keepdims†*
 noop_with_empty_axes †J•
@@ -2909,6 +2975,10 @@ ReduceMean*
     x = self.se(x)
   File "C:\Users\Admin\WebstormProjects\edge-emotion-engagement\ml-pipeline\.venv\Lib\site-packages\timm\models\_efficientnet_blocks.py", line 79, in forward
     x_se = x.mean((2, 3), keepdim=True)
+N
+node_mean_9_output_cast_0mean_9node_mean_9_output_cast0"Cast*	
+to
+†
 ·
 mean_9
  blocks.4.1.se.conv_reduce.weight
@@ -3208,9 +3278,12 @@ getitem_93
     x = self.act(x)
   File "C:\Users\Admin\WebstormProjects\edge-emotion-engagement\ml-pipeline\.venv\Lib\site-packages\torch\nn\modules\activation.py", line 479, in forward
     return F.silu(input, inplace=self.inplace)
-–
-silu_31
-val_29mean_10node_mean_10"
+O
+silu_31node_mean_10_input_cast_0node_mean_10_input_cast0"Cast*	
+to†
+ı
+node_mean_10_input_cast_0
+val_29node_mean_10_output_cast_0node_mean_10"
 ReduceMean*
 keepdims†*
 noop_with_empty_axes †J¶
@@ -3228,6 +3301,10 @@ ReduceMean*
     x = self.se(x)
   File "C:\Users\Admin\WebstormProjects\edge-emotion-engagement\ml-pipeline\.venv\Lib\site-packages\timm\models\_efficientnet_blocks.py", line 79, in forward
     x_se = x.mean((2, 3), keepdim=True)
+Q
+node_mean_10_output_cast_0mean_10node_mean_10_output_cast0"Cast*	
+to
+†
 „
 mean_10
  blocks.4.2.se.conv_reduce.weight
@@ -3524,9 +3601,12 @@ getitem_99
     x = self.act(x)
   File "C:\Users\Admin\WebstormProjects\edge-emotion-engagement\ml-pipeline\.venv\Lib\site-packages\torch\nn\modules\activation.py", line 479, in forward
     return F.silu(input, inplace=self.inplace)
-–
-silu_34
-val_29mean_11node_mean_11"
+O
+silu_34node_mean_11_input_cast_0node_mean_11_input_cast0"Cast*	
+to†
+ı
+node_mean_11_input_cast_0
+val_29node_mean_11_output_cast_0node_mean_11"
 ReduceMean*
 keepdims†*
 noop_with_empty_axes †J¶
@@ -3544,6 +3624,10 @@ ReduceMean*
     x = self.se(x)
   File "C:\Users\Admin\WebstormProjects\edge-emotion-engagement\ml-pipeline\.venv\Lib\site-packages\timm\models\_efficientnet_blocks.py", line 79, in forward
     x_se = x.mean((2, 3), keepdim=True)
+Q
+node_mean_11_output_cast_0mean_11node_mean_11_output_cast0"Cast*	
+to
+†
 „
 mean_11
  blocks.5.0.se.conv_reduce.weight
@@ -3819,9 +3903,12 @@ sigmoid_11mul_11node_mul_11"MulJß
     x = self.act(x)
   File "C:\Users\Admin\WebstormProjects\edge-emotion-engagement\ml-pipeline\.venv\Lib\site-packages\torch\nn\modules\activation.py", line 479, in forward
     return F.silu(input, inplace=self.inplace)
-–
-silu_37
-val_29mean_12node_mean_12"
+O
+silu_37node_mean_12_input_cast_0node_mean_12_input_cast0"Cast*	
+to†
+ı
+node_mean_12_input_cast_0
+val_29node_mean_12_output_cast_0node_mean_12"
 ReduceMean*
 keepdims†*
 noop_with_empty_axes †J¶
@@ -3839,6 +3926,10 @@ ReduceMean*
     x = self.se(x)
   File "C:\Users\Admin\WebstormProjects\edge-emotion-engagement\ml-pipeline\.venv\Lib\site-packages\timm\models\_efficientnet_blocks.py", line 79, in forward
     x_se = x.mean((2, 3), keepdim=True)
+Q
+node_mean_12_output_cast_0mean_12node_mean_12_output_cast0"Cast*	
+to
+†
 „
 mean_12
  blocks.5.1.se.conv_reduce.weight
@@ -4130,9 +4221,12 @@ node_add_6"AddJË
     x = self.act(x)
   File "C:\Users\Admin\WebstormProjects\edge-emotion-engagement\ml-pipeline\.venv\Lib\site-packages\torch\nn\modules\activation.py", line 479, in forward
     return F.silu(input, inplace=self.inplace)
-–
-silu_40
-val_29mean_13node_mean_13"
+O
+silu_40node_mean_13_input_cast_0node_mean_13_input_cast0"Cast*	
+to†
+ı
+node_mean_13_input_cast_0
+val_29node_mean_13_output_cast_0node_mean_13"
 ReduceMean*
 keepdims†*
 noop_with_empty_axes †J¶
@@ -4150,6 +4244,10 @@ ReduceMean*
     x = self.se(x)
   File "C:\Users\Admin\WebstormProjects\edge-emotion-engagement\ml-pipeline\.venv\Lib\site-packages\timm\models\_efficientnet_blocks.py", line 79, in forward
     x_se = x.mean((2, 3), keepdim=True)
+Q
+node_mean_13_output_cast_0mean_13node_mean_13_output_cast0"Cast*	
+to
+†
 „
 mean_13
  blocks.5.2.se.conv_reduce.weight
@@ -4441,9 +4539,12 @@ node_add_7"AddJË
     x = self.act(x)
   File "C:\Users\Admin\WebstormProjects\edge-emotion-engagement\ml-pipeline\.venv\Lib\site-packages\torch\nn\modules\activation.py", line 479, in forward
     return F.silu(input, inplace=self.inplace)
-–
-silu_43
-val_29mean_14node_mean_14"
+O
+silu_43node_mean_14_input_cast_0node_mean_14_input_cast0"Cast*	
+to†
+ı
+node_mean_14_input_cast_0
+val_29node_mean_14_output_cast_0node_mean_14"
 ReduceMean*
 keepdims†*
 noop_with_empty_axes †J¶
@@ -4461,6 +4562,10 @@ ReduceMean*
     x = self.se(x)
   File "C:\Users\Admin\WebstormProjects\edge-emotion-engagement\ml-pipeline\.venv\Lib\site-packages\timm\models\_efficientnet_blocks.py", line 79, in forward
     x_se = x.mean((2, 3), keepdim=True)
+Q
+node_mean_14_output_cast_0mean_14node_mean_14_output_cast0"Cast*	
+to
+†
 „
 mean_14
  blocks.5.3.se.conv_reduce.weight
@@ -4752,9 +4857,12 @@ node_add_8"AddJË
     x = self.act(x)
   File "C:\Users\Admin\WebstormProjects\edge-emotion-engagement\ml-pipeline\.venv\Lib\site-packages\torch\nn\modules\activation.py", line 479, in forward
     return F.silu(input, inplace=self.inplace)
-–
-silu_46
-val_29mean_15node_mean_15"
+O
+silu_46node_mean_15_input_cast_0node_mean_15_input_cast0"Cast*	
+to†
+ı
+node_mean_15_input_cast_0
+val_29node_mean_15_output_cast_0node_mean_15"
 ReduceMean*
 keepdims†*
 noop_with_empty_axes †J¶
@@ -4772,6 +4880,10 @@ ReduceMean*
     x = self.se(x)
   File "C:\Users\Admin\WebstormProjects\edge-emotion-engagement\ml-pipeline\.venv\Lib\site-packages\timm\models\_efficientnet_blocks.py", line 79, in forward
     x_se = x.mean((2, 3), keepdim=True)
+Q
+node_mean_15_output_cast_0mean_15node_mean_15_output_cast0"Cast*	
+to
+†
 „
 mean_15
  blocks.6.0.se.conv_reduce.weight
@@ -4968,10 +5080,13 @@ sigmoid_15mul_15node_mul_15"MulJß
     x = self.act(x)
   File "C:\Users\Admin\WebstormProjects\edge-emotion-engagement\ml-pipeline\.venv\Lib\site-packages\torch\nn\modules\activation.py", line 479, in forward
     return F.silu(input, inplace=self.inplace)
-π
+O
+silu_48node_mean_16_input_cast_0node_mean_16_input_cast0"Cast*	
+to†
+ﬁ
 
-silu_48
-val_626mean_16node_mean_16"
+node_mean_16_input_cast_0
+val_626node_mean_16_output_cast_0node_mean_16"
 ReduceMean*
 keepdims†*
 noop_with_empty_axes †JÃ
@@ -4985,6 +5100,10 @@ ReduceMean*
     x = self.pool(x)
   File "C:\Users\Admin\WebstormProjects\edge-emotion-engagement\ml-pipeline\.venv\Lib\site-packages\torch\nn\modules\pooling.py", line 1580, in forward
     return F.adaptive_avg_pool2d(input, self.output_size)
+Q
+node_mean_16_output_cast_0mean_16node_mean_16_output_cast0"Cast*	
+to
+†
 Ç
 
 mean_16
@@ -28256,7 +28375,213 @@ j›
 /pkg.torch.export.graph_signature.InputSpec.kind
 USER_INPUT"=
 5pkg.torch.export.graph_signature.InputSpec.persistentNone"&
-!pkg.torch.onnx.original_node_namexjö
+!pkg.torch.onnx.original_node_namexj0
+node_mean_input_cast_0
+
+
+ 
+p
+pj1
+node_mean_output_cast_0
+
+
+ 
+
+j2
+node_mean_1_input_cast_0
+
+
+`
+8
+8j3
+node_mean_1_output_cast_0
+
+
+`
+
+j3
+node_mean_2_input_cast_0
+
+
+ê
+8
+8j4
+node_mean_2_output_cast_0
+
+
+ê
+
+j3
+node_mean_3_input_cast_0
+
+
+ê
+
+j4
+node_mean_3_output_cast_0
+
+
+ê
+
+j3
+node_mean_4_input_cast_0
+
+
+
+
+j4
+node_mean_4_output_cast_0
+
+
+
+
+j3
+node_mean_5_input_cast_0
+
+
+
+
+j4
+node_mean_5_output_cast_0
+
+
+
+
+j3
+node_mean_6_input_cast_0
+
+
+‡
+
+j4
+node_mean_6_output_cast_0
+
+
+‡
+
+j3
+node_mean_7_input_cast_0
+
+
+‡
+
+j4
+node_mean_7_output_cast_0
+
+
+‡
+
+j3
+node_mean_8_input_cast_0
+
+
+‡
+
+j4
+node_mean_8_output_cast_0
+
+
+‡
+
+j3
+node_mean_9_input_cast_0
+
+
+†
+
+j4
+node_mean_9_output_cast_0
+
+
+†
+
+j4
+node_mean_10_input_cast_0
+
+
+†
+
+j5
+node_mean_10_output_cast_0
+
+
+†
+
+j4
+node_mean_11_input_cast_0
+
+
+†
+
+j5
+node_mean_11_output_cast_0
+
+
+†
+
+j4
+node_mean_12_input_cast_0
+
+
+Ä	
+
+j5
+node_mean_12_output_cast_0
+
+
+Ä	
+
+j4
+node_mean_13_input_cast_0
+
+
+Ä	
+
+j5
+node_mean_13_output_cast_0
+
+
+Ä	
+
+j4
+node_mean_14_input_cast_0
+
+
+Ä	
+
+j5
+node_mean_14_output_cast_0
+
+
+Ä	
+
+j4
+node_mean_15_input_cast_0
+
+
+Ä	
+
+j5
+node_mean_15_output_cast_0
+
+
+Ä	
+
+j4
+node_mean_16_input_cast_0
+
+
+Ä
+
+
+j5
+node_mean_16_output_cast_0
+
+
+Ä
+
+
+jö
 node_linear_cast_to_logits
 
 
