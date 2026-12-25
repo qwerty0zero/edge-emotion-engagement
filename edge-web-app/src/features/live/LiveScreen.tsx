@@ -16,6 +16,7 @@ import {
 import {
   Button,
   EmotionBars,
+  SegmentedControl,
   Select,
   type SelectOption,
   TimelineChart,
@@ -230,52 +231,24 @@ export function LiveScreen({ pipeline, onNavigateTab }: LiveScreenProps) {
             className="h-9 text-xs"
           />
 
-          <div
-            role="group"
-            aria-label="Backend wykonawczy"
-            className="inline-flex h-9 shrink-0 items-center rounded-lg border border-slate-200 bg-slate-100 p-0.5"
-          >
-            <button
-              type="button"
-              disabled={isLoading}
-              aria-pressed={pipeline.backend === "wasm"}
-              onClick={() =>
-                void pipeline.configureAndReload(
-                  pipeline.modelId,
-                  "wasm",
-                  pipeline.warmupEnabled,
-                )
-              }
-              className={[
-                "h-7.5 cursor-pointer rounded-md px-2.5 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50",
-                pipeline.backend === "wasm"
-                  ? "text-accent bg-white shadow-xs"
-                  : "text-slate-600 hover:text-slate-900",
-              ].join(" ")}
-            >
-              WASM
-            </button>
-            <button
-              type="button"
-              disabled={isLoading}
-              aria-pressed={pipeline.backend === "webgpu"}
-              onClick={() =>
-                void pipeline.configureAndReload(
-                  pipeline.modelId,
-                  "webgpu",
-                  pipeline.warmupEnabled,
-                )
-              }
-              className={[
-                "h-7.5 cursor-pointer rounded-md px-2.5 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50",
-                pipeline.backend === "webgpu"
-                  ? "text-accent bg-white shadow-xs"
-                  : "text-slate-600 hover:text-slate-900",
-              ].join(" ")}
-            >
-              WebGPU
-            </button>
-          </div>
+          <SegmentedControl
+            ariaLabel="Backend wykonawczy"
+            size="md"
+            disabled={isLoading}
+            value={pipeline.backend}
+            onChange={(nextBackend) =>
+              void pipeline.configureAndReload(
+                pipeline.modelId,
+                nextBackend,
+                pipeline.warmupEnabled,
+              )
+            }
+            options={[
+              { value: "wasm", label: "WASM" },
+              { value: "webgpu", label: "WebGPU" },
+            ]}
+            className="h-9 shrink-0"
+          />
 
           <div className="hidden shrink-0 lg:block">
             <Button

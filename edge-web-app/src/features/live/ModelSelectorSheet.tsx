@@ -3,7 +3,12 @@ import { useEffect, useState } from "react";
 
 import { MODEL_ORDER, MODEL_THEME } from "../../constants/theme";
 import type { BackendProvider, ModelId } from "../../ml";
-import { Badge, Button, DialogSheet } from "../../components/ui";
+import {
+  Badge,
+  Button,
+  DialogSheet,
+  SegmentedControl,
+} from "../../components/ui";
 
 export interface ModelSelectorSheetProps {
   readonly open: boolean;
@@ -146,38 +151,17 @@ export function ModelSelectorSheet({
             <Cpu className="size-3.5" aria-hidden="true" />
             <span>Backend wykonawczy</span>
           </p>
-          <div
-            role="group"
-            aria-label="Wybór backendu wykonawczego"
-            className="grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1"
-          >
-            <button
-              type="button"
-              aria-pressed={draftBackend === "wasm"}
-              onClick={() => setDraftBackend("wasm")}
-              className={[
-                "h-10 cursor-pointer rounded-lg px-2 text-xs font-semibold transition-colors",
-                draftBackend === "wasm"
-                  ? "text-accent bg-white shadow-xs"
-                  : "text-slate-600 hover:text-slate-900",
-              ].join(" ")}
-            >
-              {wasmLabel}
-            </button>
-            <button
-              type="button"
-              aria-pressed={draftBackend === "webgpu"}
-              onClick={() => setDraftBackend("webgpu")}
-              className={[
-                "h-10 cursor-pointer rounded-lg px-2 text-xs font-semibold transition-colors",
-                draftBackend === "webgpu"
-                  ? "text-accent bg-white shadow-xs"
-                  : "text-slate-600 hover:text-slate-900",
-              ].join(" ")}
-            >
-              WebGPU
-            </button>
-          </div>
+          <SegmentedControl
+            ariaLabel="Wybór backendu wykonawczego"
+            size="lg"
+            fullWidth
+            value={draftBackend}
+            onChange={setDraftBackend}
+            options={[
+              { value: "wasm", label: wasmLabel },
+              { value: "webgpu", label: "WebGPU" },
+            ]}
+          />
         </div>
 
         {/* Warmup checkbox */}

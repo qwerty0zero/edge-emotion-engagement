@@ -1,7 +1,7 @@
 import { ChevronDown, FlaskConical, Play } from "lucide-react";
 import { useState } from "react";
 
-import { Badge, Button, Card } from "../../components/ui";
+import { Badge, Button, Card, SegmentedControl } from "../../components/ui";
 import { MODEL_THEME } from "../../constants/theme";
 import { type BackendProvider, type ParityRow, runParitySuite } from "../../ml";
 import { formatPlDecimal, formatPlMs } from "../report/reportHelpers";
@@ -152,35 +152,18 @@ export function ParityAccordion({ disabled = false }: ParityAccordionProps) {
         <div className="space-y-3 border-t border-slate-100 px-4 py-3.5 md:px-5">
           {/* Controls bar */}
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div
-              role="group"
-              aria-label="Wybór backendu dla testu parytetu"
-              className="inline-grid grid-cols-3 gap-1 rounded-lg border border-slate-200 bg-slate-100 p-1"
-            >
-              {(
-                [
-                  { id: "wasm", label: "WASM" },
-                  { id: "webgpu", label: "WebGPU" },
-                  { id: "both", label: "Oba" },
-                ] as const
-              ).map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  disabled={isRunning || disabled}
-                  aria-pressed={backendChoice === opt.id}
-                  onClick={() => setBackendChoice(opt.id)}
-                  className={[
-                    "h-7 cursor-pointer rounded-md px-3 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60",
-                    backendChoice === opt.id
-                      ? "text-accent bg-white shadow-xs"
-                      : "text-slate-600 hover:text-slate-900",
-                  ].join(" ")}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
+            <SegmentedControl
+              ariaLabel="Wybór backendu dla testu parytetu"
+              size="sm"
+              disabled={isRunning || disabled}
+              value={backendChoice}
+              onChange={setBackendChoice}
+              options={[
+                { value: "wasm", label: "WASM" },
+                { value: "webgpu", label: "WebGPU" },
+                { value: "both", label: "Oba" },
+              ]}
+            />
 
             <Button
               variant="primary"

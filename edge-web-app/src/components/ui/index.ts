@@ -18,5 +18,11 @@ export {
   type DialogSheetVariant,
 } from "./DialogSheet";
 export { EmotionBars, type EmotionBarsProps } from "./EmotionBars";
+export {
+  SegmentedControl,
+  type SegmentedControlOption,
+  type SegmentedControlProps,
+  type SegmentedControlSize,
+} from "./SegmentedControl";
 export { Select, type SelectOption, type SelectProps } from "./Select";
 export { TimelineChart, type TimelineChartProps } from "./TimelineChart";

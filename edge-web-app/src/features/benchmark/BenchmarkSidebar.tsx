@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { type DragEvent, useEffect, useRef, useState } from "react";
 
-import { Badge, Button, Card } from "../../components/ui";
+import { Badge, Button, Card, SegmentedControl } from "../../components/ui";
 import { MODEL_ORDER, MODEL_THEME } from "../../constants/theme";
 import { formatDurationMmSs, formatPlDecimal } from "../report/reportHelpers";
 import {
@@ -332,40 +332,18 @@ export function BenchmarkSidebar({
           Parametry środowiska
         </h3>
 
-        <div
-          role="group"
-          aria-label="Backend wykonawczy benchmarku"
-          className="grid grid-cols-2 gap-1 rounded-lg border border-slate-200 bg-slate-100 p-1"
-        >
-          <button
-            type="button"
-            disabled={isRunning}
-            aria-pressed={backend === "wasm"}
-            onClick={() => benchmark.setBackend("wasm")}
-            className={[
-              "h-8 cursor-pointer rounded-md px-2 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60",
-              backend === "wasm"
-                ? "text-accent bg-white shadow-xs"
-                : "text-slate-600 hover:text-slate-900",
-            ].join(" ")}
-          >
-            WASM SIMD
-          </button>
-          <button
-            type="button"
-            disabled={isRunning}
-            aria-pressed={backend === "webgpu"}
-            onClick={() => benchmark.setBackend("webgpu")}
-            className={[
-              "h-8 cursor-pointer rounded-md px-2 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60",
-              backend === "webgpu"
-                ? "text-accent bg-white shadow-xs"
-                : "text-slate-600 hover:text-slate-900",
-            ].join(" ")}
-          >
-            WebGPU
-          </button>
-        </div>
+        <SegmentedControl
+          ariaLabel="Backend wykonawczy benchmarku"
+          size="md"
+          fullWidth
+          disabled={isRunning}
+          value={backend}
+          onChange={benchmark.setBackend}
+          options={[
+            { value: "wasm", label: "WASM SIMD" },
+            { value: "webgpu", label: "WebGPU" },
+          ]}
+        />
 
         <label className="flex cursor-pointer items-center gap-2.5 pt-0.5">
           <input
