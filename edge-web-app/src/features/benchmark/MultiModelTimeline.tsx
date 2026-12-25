@@ -24,6 +24,7 @@ import {
 export interface MultiModelTimelineProps {
   readonly results: readonly BenchmarkRunResult[];
   readonly video: BenchmarkVideoMeta;
+  readonly onSeekVideo?: (timeSec: number) => void;
 }
 
 const SVG_WIDTH = 1000;
@@ -43,6 +44,7 @@ const pickDefaultRibbonModel = (
 export function MultiModelTimeline({
   results,
   video,
+  onSeekVideo,
 }: MultiModelTimelineProps) {
   const [hiddenModelIds, setHiddenModelIds] = useState<ReadonlySet<ModelId>>(
     () => new Set(),
@@ -120,7 +122,13 @@ export function MultiModelTimeline({
     });
   };
 
-  const updateFromClientX = (clientX: number): void => {
+  const seekToSampleIndex = (idx: number): void => {
+    const sample = referenceRun.samples[idx];
+    if (!sample || !onSeekVideo) return;
+    onSeekVideo(sample.elapsedMs / 1000);
+  };
+
+  const updateFromClientX = (clientX: number, shouldSeek = false): void => {
     const plotEl = plotRef.current;
     if (!plotEl || maxSampleCount <= 0) return;
     const rect = plotEl.getBoundingClientRect();
@@ -131,32 +139,54 @@ export function MultiModelTimeline({
       Math.max(0, Math.round(ratio * (maxSampleCount - 1))),
     );
     setInspectedIndex(idx);
+    if (shouldSeek) {
+      seekToSampleIndex(idx);
+    }
   };
 
   const handlePointerDown = (event: PointerEvent<HTMLDivElement>): void => {
     isDraggingRef.current = true;
     event.currentTarget.setPointerCapture(event.pointerId);
-    updateFromClientX(event.clientX);
+    updateFromClientX(event.clientX, true);
     setTooltipVisible(true);
     setTooltipPinned(false);
   };
 
   const handlePointerMove = (event: PointerEvent<HTMLDivElement>): void => {
-    if (isDraggingRef.current || event.pointerType === "mouse") {
-      updateFromClientX(event.clientX);
-      if (event.pointerType === "mouse") {
-        setTooltipVisible(true);
-      }
+    if (isDraggingRef.current) {
+      updateFromClientX(event.clientX, false);
+    } else if (event.pointerType === "mouse") {
+      updateFromClientX(event.clientX, false);
+      setTooltipVisible(true);
     }
   };
 
   const handlePointerUp = (event: PointerEvent<HTMLDivElement>): void => {
     if (isDraggingRef.current) {
       isDraggingRef.current = false;
+      updateFromClientX(event.clientX, true);
       if (event.currentTarget.hasPointerCapture(event.pointerId)) {
         event.currentTarget.releasePointerCapture(event.pointerId);
       }
     }
+  };
+
+  const handleRibbonClick = (event: PointerEvent<HTMLDivElement>): void => {
+    if (maxSampleCount <= 0) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    const ratio = Math.min(
+      1,
+      Math.max(0, (event.clientX - rect.left) / rect.width),
+    );
+    const idx = Math.min(
+      maxSampleCount - 1,
+      Math.max(0, Math.round(ratio * (maxSampleCount - 1))),
+    );
+    setInspectedIndex(idx);
+    setTooltipVisible(true);
+    setTooltipPinned(true);
+    seekToSampleIndex(idx);
   };
 
   const handlePointerLeave = (event: PointerEvent<HTMLDivElement>): void => {
@@ -172,30 +202,40 @@ export function MultiModelTimeline({
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
     if (maxSampleCount <= 0) return;
     switch (event.key) {
-      case "ArrowLeft":
+      case "ArrowLeft": {
         event.preventDefault();
-        setInspectedIndex((prev) => Math.max(0, prev - 1));
+        const next = Math.max(0, safeIndex - 1);
+        setInspectedIndex(next);
+        seekToSampleIndex(next);
         setTooltipVisible(true);
         setTooltipPinned(true);
         break;
-      case "ArrowRight":
+      }
+      case "ArrowRight": {
         event.preventDefault();
-        setInspectedIndex((prev) => Math.min(maxSampleCount - 1, prev + 1));
+        const next = Math.min(maxSampleCount - 1, safeIndex + 1);
+        setInspectedIndex(next);
+        seekToSampleIndex(next);
         setTooltipVisible(true);
         setTooltipPinned(true);
         break;
+      }
       case "Home":
         event.preventDefault();
         setInspectedIndex(0);
+        seekToSampleIndex(0);
         setTooltipVisible(true);
         setTooltipPinned(true);
         break;
-      case "End":
+      case "End": {
         event.preventDefault();
-        setInspectedIndex(maxSampleCount - 1);
+        const last = maxSampleCount - 1;
+        setInspectedIndex(last);
+        seekToSampleIndex(last);
         setTooltipVisible(true);
         setTooltipPinned(true);
         break;
+      }
       case "Escape":
         setTooltipVisible(false);
         setTooltipPinned(false);
@@ -577,7 +617,20 @@ export function MultiModelTimeline({
             <span className="md:hidden">Emo</span>
             <span className="hidden md:inline">Emocje</span>
           </span>
-          <div className="relative h-4.5 w-full overflow-hidden rounded-md border border-slate-200 bg-slate-100">
+          <div
+            onPointerDown={handleRibbonClick}
+            title={
+              onSeekVideo
+                ? "Kliknij, aby przewinąć podgląd wideo do wybranej sekundy"
+                : undefined
+            }
+            className={[
+              "relative h-4.5 w-full overflow-hidden rounded-md border border-slate-200 bg-slate-100",
+              onSeekVideo ? "cursor-pointer" : "",
+            ]
+              .filter(Boolean)
+              .join(" ")}
+          >
             <svg
               viewBox={`0 0 ${SVG_WIDTH} ${RIBBON_HEIGHT}`}
               preserveAspectRatio="none"

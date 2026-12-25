@@ -5,6 +5,7 @@ ml-pipeline/data/raw/
 *.pt
 *.pth
 *.mp4
+!edge-web-app/public/demo/ravdess_emotions.mp4
 ml-pipeline/artifacts/onnx/*.onnx
 *.onnx.data
 

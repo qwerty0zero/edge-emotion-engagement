@@ -1,5 +1,5 @@
 import { BarChart3, Cpu, Layers, Loader2, Upload } from "lucide-react";
-import { ViewTransition } from "react";
+import { useRef, ViewTransition } from "react";
 
 import { Card } from "../../components/ui";
 import { BenchmarkSidebar } from "./BenchmarkSidebar";
@@ -41,10 +41,33 @@ export function BenchmarkScreen({
   isLiveSessionActive,
   onPauseLiveSession,
 }: BenchmarkScreenProps) {
-  const { status, progress, results, runVideoMeta, completedAt, runId } =
+  const desktopVideoRef = useRef<HTMLVideoElement | null>(null);
+  const mobileVideoRef = useRef<HTMLVideoElement | null>(null);
+
+  const { video, status, progress, results, runVideoMeta, completedAt, runId } =
     benchmark;
   const isRunning = status === "extracting" || status === "running";
   const hasResults = results.length > 0 && runVideoMeta !== null;
+  const canSeekLoadedVideo =
+    video !== null &&
+    runVideoMeta !== null &&
+    video.fileName === runVideoMeta.fileName &&
+    Math.abs(video.durationSec - runVideoMeta.durationSec) < 0.1;
+
+  const handleSeekVideo = (timeSec: number): void => {
+    const targets = [desktopVideoRef.current, mobileVideoRef.current];
+    for (const el of targets) {
+      if (!el || el.readyState < 1) continue;
+      const maxTime =
+        Number.isFinite(el.duration) && el.duration > 0 ? el.duration : timeSec;
+      const clamped = Math.min(maxTime, Math.max(0, timeSec));
+      try {
+        el.currentTime = clamped;
+      } catch {
+        // Ignore transient seek errors if metadata isn't ready
+      }
+    }
+  };
 
   const viewKey = hasResults
     ? `results-${runId}`
@@ -62,6 +85,8 @@ export function BenchmarkScreen({
             benchmark={benchmark}
             isLiveSessionActive={isLiveSessionActive}
             onPauseLiveSession={onPauseLiveSession}
+            desktopVideoRef={desktopVideoRef}
+            mobileVideoRef={mobileVideoRef}
           />
         </aside>
 
@@ -77,6 +102,7 @@ export function BenchmarkScreen({
                   key={`timeline-${runId}`}
                   results={results}
                   video={runVideoMeta}
+                  onSeekVideo={canSeekLoadedVideo ? handleSeekVideo : undefined}
                 />
                 <ComparisonCharts results={results} />
                 <ComparisonTable

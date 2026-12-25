@@ -37,6 +37,7 @@ export interface LoadedBenchmarkVideo {
   readonly sampleCount: number;
   readonly samplingAdapted: boolean;
   readonly thumbnailDataUrl: string | null;
+  readonly sourceLabel: string | null;
 }
 
 export type BenchmarkRunStatus =
@@ -70,7 +71,11 @@ export interface BenchmarkRunnerState {
   readonly totalDurationSec: number | null;
   readonly completedAt: string | null;
   readonly runId: number;
-  readonly selectVideoFile: (file: File) => Promise<void>;
+  readonly selectVideoFile: (
+    file: File,
+    sourceLabel?: string | null,
+  ) => Promise<void>;
+  readonly loadDemoVideo: () => Promise<void>;
   readonly toggleModel: (modelId: ModelId) => void;
   readonly setBackend: (backend: BackendProvider) => void;
   readonly setWarmupEnabled: (enabled: boolean) => void;
@@ -92,6 +97,9 @@ const WEBM_DURATION_FIX_TIMEOUT_MS = 2_000;
 const SEEK_TIMEOUT_MS = 4_000;
 const THUMB_WIDTH = 160;
 const THUMB_HEIGHT = 90;
+export const DEMO_VIDEO_URL = "/demo/ravdess_emotions.mp4";
+export const DEMO_VIDEO_FILENAME = "ravdess_emotions.mp4";
+export const DEMO_VIDEO_SOURCE_LABEL = "RAVDESS • CC BY-NC-SA 4.0";
 
 const isCancelledError = (error: unknown): boolean =>
   error instanceof DOMException && error.name === "AbortError";
@@ -366,7 +374,10 @@ export function useBenchmarkRunner(
     };
   }, []);
 
-  const selectVideoFile = async (file: File): Promise<void> => {
+  const selectVideoFile = async (
+    file: File,
+    sourceLabel: string | null = null,
+  ): Promise<void> => {
     setVideoError(null);
     setRunError(null);
 
@@ -433,6 +444,7 @@ export function useBenchmarkRunner(
           sampleCount: plan.timestampsMs.length,
           samplingAdapted: plan.adapted,
           thumbnailDataUrl,
+          sourceLabel,
         });
       });
     } catch (err: unknown) {
@@ -448,6 +460,34 @@ export function useBenchmarkRunner(
       if (mountedRef.current) {
         setIsLoadingVideo(false);
       }
+    }
+  };
+
+  const loadDemoVideo = async (): Promise<void> => {
+    setVideoError(null);
+    setRunError(null);
+    setIsLoadingVideo(true);
+
+    try {
+      const response = await fetch(DEMO_VIDEO_URL);
+      if (!response.ok) {
+        throw new Error(
+          `Nie udało się wczytać wideo demo (HTTP ${response.status}).`,
+        );
+      }
+      const blob = await response.blob();
+      const file = new File([blob], DEMO_VIDEO_FILENAME, {
+        type: blob.type || "video/mp4",
+      });
+      await selectVideoFile(file, DEMO_VIDEO_SOURCE_LABEL);
+    } catch (err: unknown) {
+      if (!mountedRef.current) return;
+      const message =
+        err instanceof Error
+          ? err.message
+          : "Nie udało się wczytać lokalnego wideo demo.";
+      setVideoError(message);
+      setIsLoadingVideo(false);
     }
   };
 
@@ -849,6 +889,7 @@ export function useBenchmarkRunner(
     completedAt,
     runId,
     selectVideoFile,
+    loadDemoVideo,
     toggleModel,
     setBackend,
     setWarmupEnabled,
