@@ -3,7 +3,7 @@ import { startTransition, useEffect, useRef, useState } from "react";
 import { MODEL_ORDER, MODEL_THEME } from "../../constants/theme";
 import {
   type BackendProvider,
-  cropFaceToImageData,
+  cropFaceToRgbBytes,
   EmotionClient,
   EngagementEngine,
   type HeadPose,
@@ -12,6 +12,7 @@ import {
   type ModelArchitecture,
   type ModelId,
   type ModelMeta,
+  type RgbFrame,
   type TimelineSample,
 } from "../../ml";
 import type {
@@ -88,7 +89,7 @@ interface ExtractedFrame {
   readonly faceDetected: boolean;
   readonly headPose: HeadPose | null;
   readonly blinkScore: number | null;
-  readonly faceCrop: ImageData | null;
+  readonly faceCrop: RgbFrame | null;
 }
 
 const WARMUP_ITERATIONS = 10;
@@ -351,6 +352,7 @@ export function useBenchmarkRunner(
   const abortControllerRef = useRef<AbortController | null>(null);
   const activeClientRef = useRef<EmotionClient | null>(null);
   const activeMediapipeRef = useRef<MediapipeFaceService | null>(null);
+  const activeFramesRef = useRef<ExtractedFrame[] | null>(null);
   const onFallbackReasonRef = useRef(options.onFallbackReason);
   const mountedRef = useRef(true);
 
@@ -363,6 +365,10 @@ export function useBenchmarkRunner(
     return () => {
       mountedRef.current = false;
       abortControllerRef.current?.abort();
+      if (activeFramesRef.current !== null) {
+        activeFramesRef.current.length = 0;
+        activeFramesRef.current = null;
+      }
       activeClientRef.current?.dispose();
       activeClientRef.current = null;
       activeMediapipeRef.current?.dispose();
@@ -517,6 +523,10 @@ export function useBenchmarkRunner(
       activeMediapipeRef.current.dispose();
       activeMediapipeRef.current = null;
     }
+    if (activeFramesRef.current !== null) {
+      activeFramesRef.current.length = 0;
+      activeFramesRef.current = null;
+    }
     startTransition(() => {
       setStatus("idle");
       setProgress(null);
@@ -548,6 +558,7 @@ export function useBenchmarkRunner(
     let mediapipe: MediapipeFaceService | null = null;
     let client: EmotionClient | null = null;
     let extractedFrames: ExtractedFrame[] = [];
+    activeFramesRef.current = extractedFrames;
 
     onFallbackReasonRef.current?.(null);
     setRunError(null);
@@ -601,7 +612,7 @@ export function useBenchmarkRunner(
 
         const faceCrop =
           detection !== null
-            ? cropFaceToImageData(
+            ? cropFaceToRgbBytes(
                 hiddenVideo,
                 detection.boundingBox,
                 modelMeta.image_size,
@@ -795,8 +806,10 @@ export function useBenchmarkRunner(
         });
       }
 
-      // Free ImageData face crops immediately before finalizing results
+      // Free RGB face crops immediately before finalizing results
+      extractedFrames.length = 0;
       extractedFrames = [];
+      activeFramesRef.current = null;
 
       const fp32ByArch = new Map<
         ModelArchitecture,
@@ -851,7 +864,12 @@ export function useBenchmarkRunner(
         setStatus("error");
       });
     } finally {
+      extractedFrames.length = 0;
       extractedFrames = [];
+      if (activeFramesRef.current !== null) {
+        activeFramesRef.current.length = 0;
+        activeFramesRef.current = null;
+      }
       if (hiddenVideo !== null) {
         disposeHiddenVideo(hiddenVideo);
       }

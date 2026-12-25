@@ -12,6 +12,7 @@ import {
   buildTimelineEventPins,
   compressEmotionRibbon,
   computeReportMetrics,
+  decimateSampleIndicesForPath,
   findNearestSampleIndex,
   formatBackendDisplay,
   formatDurationMmSs,
@@ -19,9 +20,11 @@ import {
   formatPlFps,
   formatPlMs,
   formatSessionDatePl,
+  MAX_TIMELINE_PATH_POINTS,
   pickDefaultInspectedIndex,
   pluralizePl,
   sampleIndexToNormalizedX,
+  TIMELINE_DECIMATION_THRESHOLD,
 } from "./reportHelpers";
 
 const makeSample = (
@@ -429,5 +432,33 @@ describe("timeline geometry helpers", () => {
       "00:04",
       "00:05",
     ]);
+  });
+
+  test("decimateSampleIndicesForPath preserves short arrays and decimates long sessions with extrema", () => {
+    const shortSamples = Array.from(
+      { length: TIMELINE_DECIMATION_THRESHOLD },
+      (_, i) => makeSample(i * 250, { scorePct: 60 + (i % 10) }),
+    );
+    const shortIndices = decimateSampleIndicesForPath(shortSamples);
+    expect(shortIndices).toHaveLength(TIMELINE_DECIMATION_THRESHOLD);
+    expect(shortIndices[0]).toBe(0);
+    expect(shortIndices[shortIndices.length - 1]).toBe(
+      TIMELINE_DECIMATION_THRESHOLD - 1,
+    );
+
+    const longSamples = Array.from({ length: 3600 }, (_, i) =>
+      makeSample(i * 250, { scorePct: 75 + Math.round(Math.sin(i / 20) * 10) }),
+    );
+    const troughIdx = 1732;
+    longSamples[troughIdx] = makeSample(troughIdx * 250, { scorePct: 5 });
+
+    const decimated = decimateSampleIndicesForPath(longSamples);
+    expect(decimated.length).toBeLessThanOrEqual(MAX_TIMELINE_PATH_POINTS);
+    expect(decimated[0]).toBe(0);
+    expect(decimated[decimated.length - 1]).toBe(longSamples.length - 1);
+    for (let i = 1; i < decimated.length; i += 1) {
+      expect(decimated[i]!).toBeGreaterThan(decimated[i - 1]!);
+    }
+    expect(decimated).toContain(troughIdx);
   });
 });

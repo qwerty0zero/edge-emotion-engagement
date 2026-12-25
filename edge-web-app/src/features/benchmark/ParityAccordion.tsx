@@ -1,5 +1,5 @@
 import { ChevronDown, FlaskConical, Play } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Badge, Button, Card, SegmentedControl } from "../../components/ui";
 import { MODEL_THEME } from "../../constants/theme";
@@ -29,9 +29,21 @@ export function ParityAccordion({ disabled = false }: ParityAccordionProps) {
   const [envInfo, setEnvInfo] = useState<string | null>(null);
   const [statusNote, setStatusNote] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+      abortControllerRef.current = null;
+    };
+  }, []);
 
   const handleRunParity = async (): Promise<void> => {
     if (isRunning || disabled) return;
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
     setIsRunning(true);
     setRows([]);
     setErrorMessage(null);
@@ -41,19 +53,25 @@ export function ParityAccordion({ disabled = false }: ParityAccordionProps) {
       await runParitySuite({
         backends: BACKEND_MAP[backendChoice],
         warmupIterations: 0,
-        onEnvironment: (info) => setEnvInfo(info),
+        signal: controller.signal,
+        onEnvironment: (info) => {
+          if (!controller.signal.aborted) setEnvInfo(info);
+        },
         onWarmupProgress: (modelId, backend, progress) => {
+          if (controller.signal.aborted) return;
           setStatusNote(
             `${modelId} (${backend.toUpperCase()}): rozgrzewka ${progress.current}/${progress.total}`,
           );
         },
         onRow: (_row, completedRows) => {
+          if (controller.signal.aborted) return;
           setRows(completedRows);
           setStatusNote(`Ukończono ${completedRows.length} testów`);
         },
       });
-      setStatusNote(null);
+      if (!controller.signal.aborted) setStatusNote(null);
     } catch (err: unknown) {
+      if (controller.signal.aborted) return;
       const msg =
         err instanceof Error
           ? err.message
@@ -61,7 +79,12 @@ export function ParityAccordion({ disabled = false }: ParityAccordionProps) {
       setErrorMessage(msg);
       setStatusNote(null);
     } finally {
-      setIsRunning(false);
+      if (abortControllerRef.current === controller) {
+        abortControllerRef.current = null;
+      }
+      if (!controller.signal.aborted) {
+        setIsRunning(false);
+      }
     }
   };
 

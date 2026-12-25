@@ -22,6 +22,7 @@ import {
   buildTimeAxisTicks,
   buildTimelineEventPins,
   compressEmotionRibbon,
+  decimateSampleIndicesForPath,
   findNearestSampleIndex,
   formatDurationMmSs,
   formatPlDecimal,
@@ -126,12 +127,14 @@ export function ReportTimeline({ session, metrics }: ReportTimelineProps) {
 
   const linePath =
     samples.length >= 2
-      ? samples
-          .map((sample, idx) => {
+      ? decimateSampleIndicesForPath(samples)
+          .map((sampleIdx, pathPos) => {
+            const sample = samples[sampleIdx]!;
             const x =
-              sampleIndexToNormalizedX(samples, idx, durationMs) * SVG_WIDTH;
+              sampleIndexToNormalizedX(samples, sampleIdx, durationMs) *
+              SVG_WIDTH;
             const y = SVG_HEIGHT - Math.min(100, Math.max(0, sample.scorePct));
-            return idx === 0
+            return pathPos === 0
               ? `M ${x.toFixed(1)} ${y.toFixed(1)}`
               : `L ${x.toFixed(1)} ${y.toFixed(1)}`;
           })

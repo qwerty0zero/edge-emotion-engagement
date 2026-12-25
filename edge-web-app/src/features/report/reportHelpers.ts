@@ -772,6 +772,66 @@ export const pickDefaultInspectedIndex = (
   return maxScore === minScore ? samples.length - 1 : minIdx;
 };
 
+export const MAX_TIMELINE_PATH_POINTS = 550;
+export const TIMELINE_DECIMATION_THRESHOLD = 600;
+
+/**
+ * Min-max bucket decimation for SVG polyline `<path>` rendering on long sessions.
+ * Preserves first/last indices and every local extremum while keeping raw `samples` intact.
+ */
+export const decimateSampleIndicesForPath = (
+  samples: readonly TimelineSample[],
+  maxPoints: number = MAX_TIMELINE_PATH_POINTS,
+  threshold: number = TIMELINE_DECIMATION_THRESHOLD,
+): readonly number[] => {
+  const count = samples.length;
+  if (count <= threshold || count <= maxPoints || maxPoints < 4) {
+    return Array.from({ length: count }, (_, idx) => idx);
+  }
+
+  const interiorStart = 1;
+  const interiorEnd = count - 1;
+  const interiorCount = interiorEnd - interiorStart;
+  const bucketCount = Math.floor((maxPoints - 2) / 2);
+
+  const indices: number[] = [0];
+
+  for (let b = 0; b < bucketCount; b += 1) {
+    const start = interiorStart + Math.floor((b * interiorCount) / bucketCount);
+    const end =
+      interiorStart + Math.floor(((b + 1) * interiorCount) / bucketCount);
+    if (start >= end) continue;
+
+    let minIdx = start;
+    let maxIdx = start;
+    let minVal = samples[start]?.scorePct ?? 0;
+    let maxVal = minVal;
+
+    for (let i = start + 1; i < end; i += 1) {
+      const val = samples[i]?.scorePct ?? 0;
+      if (val < minVal) {
+        minVal = val;
+        minIdx = i;
+      }
+      if (val > maxVal) {
+        maxVal = val;
+        maxIdx = i;
+      }
+    }
+
+    if (minIdx === maxIdx) {
+      indices.push(minIdx);
+    } else if (minIdx < maxIdx) {
+      indices.push(minIdx, maxIdx);
+    } else {
+      indices.push(maxIdx, minIdx);
+    }
+  }
+
+  indices.push(count - 1);
+  return indices;
+};
+
 export const buildTimeAxisTicks = (
   durationMs: number,
   tickCount = 7,

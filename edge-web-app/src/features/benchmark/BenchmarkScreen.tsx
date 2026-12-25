@@ -7,12 +7,12 @@ import { ComparisonCharts } from "./ComparisonCharts";
 import { ComparisonTable } from "./ComparisonTable";
 import { MultiModelTimeline } from "./MultiModelTimeline";
 import { ParityAccordion } from "./ParityAccordion";
-import type { BenchmarkRunnerState } from "./useBenchmarkRunner";
+import { useBenchmarkRunner } from "./useBenchmarkRunner";
 
 export interface BenchmarkScreenProps {
-  readonly benchmark: BenchmarkRunnerState;
   readonly isLiveSessionActive: boolean;
   readonly onPauseLiveSession: () => void;
+  readonly onFallbackReason?: (reason: string | null) => void;
 }
 
 const EMPTY_STEPS = [
@@ -37,10 +37,11 @@ const EMPTY_STEPS = [
 ] as const;
 
 export function BenchmarkScreen({
-  benchmark,
   isLiveSessionActive,
   onPauseLiveSession,
+  onFallbackReason,
 }: BenchmarkScreenProps) {
+  const benchmark = useBenchmarkRunner({ onFallbackReason });
   const desktopVideoRef = useRef<HTMLVideoElement | null>(null);
   const mobileVideoRef = useRef<HTMLVideoElement | null>(null);
 

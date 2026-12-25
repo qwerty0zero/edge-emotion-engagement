@@ -27,6 +27,7 @@ export type PipelineStatus =
 export type CameraPermissionState = "prompt" | "granted" | "denied" | "unknown";
 
 export interface UseAnalysisPipelineOptions {
+  readonly isLiveTabActive?: boolean;
   readonly onSessionComplete: (session: CompletedSessionData) => void;
 }
 
@@ -174,6 +175,7 @@ const clearOverlay = (canvas: HTMLCanvasElement | null): void => {
 };
 
 export function useAnalysisPipeline({
+  isLiveTabActive = true,
   onSessionComplete,
 }: UseAnalysisPipelineOptions): AnalysisPipelineState {
   const [status, setStatus] = useState<PipelineStatus>("idle");
@@ -289,6 +291,10 @@ export function useAnalysisPipeline({
     if (!mediapipeRef.current) {
       const service = new MediapipeFaceService();
       await service.init();
+      if (!mountedRef.current || loadingTokenRef.current !== token) {
+        service.dispose();
+        return;
+      }
       mediapipeRef.current = service;
     }
     if (!emotionClientRef.current) {
@@ -460,6 +466,11 @@ export function useAnalysisPipeline({
         : 0;
 
     stopTracks();
+    mediapipeRef.current?.dispose();
+    mediapipeRef.current = null;
+    emotionClientRef.current?.dispose();
+    emotionClientRef.current = null;
+    loadedModelKeyRef.current = null;
 
     const samples = [...allSamplesRef.current];
     const events = buildSessionEvents(samples);
@@ -580,9 +591,20 @@ export function useAnalysisPipeline({
     }
   };
 
-  // Attach MediaStream once `<video>` is mounted in running/paused states
+  // Auto-pause rAF loop when navigating away from the Live tab
   useEffect(() => {
-    if (status !== "running" && status !== "paused") return;
+    if (!isLiveTabActive && status === "running") {
+      pausedAtMsRef.current = performance.now();
+      cancelLoop();
+      setStatus("paused");
+    }
+  }, [isLiveTabActive, status]);
+
+  // Attach MediaStream once `<video>` is mounted in running/paused states (including returning to Live tab)
+  useEffect(() => {
+    if (!isLiveTabActive || (status !== "running" && status !== "paused")) {
+      return;
+    }
     const video = videoRef.current;
     const stream = streamRef.current;
     if (!video || !stream) return;
@@ -593,7 +615,7 @@ export function useAnalysisPipeline({
     void video.play().catch(() => {
       // Ignore autoplay promise rejections when already playing or interrupted
     });
-  }, [status]);
+  }, [isLiveTabActive, status]);
 
   // Dual-loop inference & canvas overlay loop (only while status === "running")
   useEffect(() => {

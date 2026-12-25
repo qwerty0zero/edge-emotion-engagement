@@ -11,6 +11,7 @@ import type {
 import {
   buildTimeAxisTicks,
   compressEmotionRibbon,
+  decimateSampleIndicesForPath,
   formatDurationMmSs,
   sampleIndexToNormalizedX,
 } from "../report/reportHelpers";
@@ -437,14 +438,18 @@ export function MultiModelTimeline({
             {visibleResults.map((run) => {
               if (run.samples.length < 2) return null;
               const theme = MODEL_THEME[run.modelId];
-              const pathD = run.samples
-                .map((sample, idx) => {
+              const pathD = decimateSampleIndicesForPath(run.samples)
+                .map((sampleIdx, pathPos) => {
+                  const sample = run.samples[sampleIdx]!;
                   const x =
-                    sampleIndexToNormalizedX(run.samples, idx, durationMs) *
-                    SVG_WIDTH;
+                    sampleIndexToNormalizedX(
+                      run.samples,
+                      sampleIdx,
+                      durationMs,
+                    ) * SVG_WIDTH;
                   const y =
                     SVG_HEIGHT - Math.min(100, Math.max(0, sample.scorePct));
-                  return idx === 0
+                  return pathPos === 0
                     ? `M ${x.toFixed(1)} ${y.toFixed(1)}`
                     : `L ${x.toFixed(1)} ${y.toFixed(1)}`;
                 })

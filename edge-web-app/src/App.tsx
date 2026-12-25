@@ -1,6 +1,8 @@
 import {
   addTransitionType,
+  lazy,
   startTransition,
+  Suspense,
   useEffect,
   useRef,
   useState,
@@ -15,12 +17,40 @@ import {
   parseTabFromHash,
   TAB_INDEX,
 } from "./components/layout";
-import { BenchmarkScreen } from "./features/benchmark/BenchmarkScreen";
-import { useBenchmarkRunner } from "./features/benchmark/useBenchmarkRunner";
 import { LiveScreen } from "./features/live/LiveScreen";
 import type { CompletedSessionData } from "./features/live/sessionMetrics";
 import { useAnalysisPipeline } from "./features/live/useAnalysisPipeline";
-import { ReportScreen } from "./features/report/ReportScreen";
+
+const ReportScreen = lazy(() =>
+  import("./features/report/ReportScreen").then((m) => ({
+    default: m.ReportScreen,
+  })),
+);
+
+const BenchmarkScreen = lazy(() =>
+  import("./features/benchmark/BenchmarkScreen").then((m) => ({
+    default: m.BenchmarkScreen,
+  })),
+);
+
+function ScreenSkeleton() {
+  return (
+    <div
+      aria-busy="true"
+      className="min-h-[60vh] space-y-4 rounded-xl border border-slate-200 bg-white p-6"
+    >
+      <span className="sr-only">Ładowanie widoku...</span>
+      <div className="h-6 w-56 animate-pulse rounded-lg bg-slate-100" />
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <div className="h-24 animate-pulse rounded-xl bg-slate-100" />
+        <div className="h-24 animate-pulse rounded-xl bg-slate-100" />
+        <div className="h-24 animate-pulse rounded-xl bg-slate-100" />
+        <div className="h-24 animate-pulse rounded-xl bg-slate-100" />
+      </div>
+      <div className="h-56 w-full animate-pulse rounded-xl bg-slate-100" />
+    </div>
+  );
+}
 
 export function App() {
   const [activeTab, setActiveTab] = useState<AppTab>(() =>
@@ -40,6 +70,9 @@ export function App() {
 
   const navigateToTab = (nextTab: AppTab): void => {
     if (nextTab === activeTabRef.current) return;
+    if (activeTabRef.current === "benchmark") {
+      setBenchmarkFallbackReason(null);
+    }
     const direction =
       TAB_INDEX[nextTab] > TAB_INDEX[activeTabRef.current]
         ? "tab-forward"
@@ -56,14 +89,11 @@ export function App() {
   };
 
   const pipeline = useAnalysisPipeline({
+    isLiveTabActive: activeTab === "live",
     onSessionComplete: (session) => {
       setLastSession(session);
       navigateToTab("report");
     },
-  });
-
-  const benchmark = useBenchmarkRunner({
-    onFallbackReason: setBenchmarkFallbackReason,
   });
 
   const isRecording =
@@ -88,6 +118,9 @@ export function App() {
     const handleHashChange = (): void => {
       const nextTab = parseTabFromHash(window.location.hash);
       if (nextTab === activeTabRef.current) return;
+      if (activeTabRef.current === "benchmark") {
+        setBenchmarkFallbackReason(null);
+      }
       const direction =
         TAB_INDEX[nextTab] > TAB_INDEX[activeTabRef.current]
           ? "tab-forward"
@@ -117,9 +150,9 @@ export function App() {
       case "benchmark":
         return (
           <BenchmarkScreen
-            benchmark={benchmark}
             isLiveSessionActive={isLiveSessionActive}
             onPauseLiveSession={pipeline.pauseSession}
+            onFallbackReason={setBenchmarkFallbackReason}
           />
         );
     }
@@ -158,7 +191,9 @@ export function App() {
             default: "vt-fade-scale",
           }}
         >
-          {renderScreen(activeTab)}
+          <Suspense fallback={<ScreenSkeleton />}>
+            {renderScreen(activeTab)}
+          </Suspense>
         </ViewTransition>
       </main>
 
