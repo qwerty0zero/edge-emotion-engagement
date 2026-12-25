@@ -17,4 +17,6 @@ export {
   type DialogSheetProps,
   type DialogSheetVariant,
 } from "./DialogSheet";
+export { EmotionBars, type EmotionBarsProps } from "./EmotionBars";
 export { Select, type SelectOption, type SelectProps } from "./Select";
+export { TimelineChart, type TimelineChartProps } from "./TimelineChart";
