@@ -55,7 +55,7 @@ export interface AnalysisPipelineState {
   readonly startSession: () => Promise<void>;
   readonly pauseSession: () => void;
   readonly resumeSession: () => void;
-  readonly stopAndFinish: () => void;
+  readonly stopAndFinish: (lectureTitle?: string | null) => void;
   readonly setShowLandmarks: (show: boolean) => void;
   readonly configureAndReload: (
     nextModelId: ModelId,
@@ -220,10 +220,15 @@ export function useAnalysisPipeline({
   modelIdRef.current = modelId;
   const actualBackendRef = useRef<BackendProvider>(actualBackend);
   actualBackendRef.current = actualBackend;
+  const numThreadsRef = useRef<number | null>(numThreads);
+  numThreadsRef.current = numThreads;
 
   const allSamplesRef = useRef<TimelineSample[]>([]);
   const lastDetectionRef = useRef<FaceDetectionResult | null>(null);
   const lastFaceMsRef = useRef<number | null>(null);
+  const faceMsSumRef = useRef(0);
+  const faceMsCountRef = useRef(0);
+  const totalDetectFramesRef = useRef(0);
   const lastPredictionRef = useRef<EmotionPrediction | null>(null);
   const frameTimestampsRef = useRef<number[]>([]);
 
@@ -400,6 +405,9 @@ export function useAnalysisPipeline({
     allSamplesRef.current = [];
     lastDetectionRef.current = null;
     lastFaceMsRef.current = null;
+    faceMsSumRef.current = 0;
+    faceMsCountRef.current = 0;
+    totalDetectFramesRef.current = 0;
     lastPredictionRef.current = null;
     frameTimestampsRef.current = [];
 
@@ -437,7 +445,7 @@ export function useAnalysisPipeline({
     setStatus("running");
   };
 
-  const stopAndFinish = (): void => {
+  const stopAndFinish = (lectureTitle: string | null = null): void => {
     cancelLoop();
     const finalNow =
       pausedAtMsRef.current !== null
@@ -463,16 +471,33 @@ export function useAnalysisPipeline({
       actualBackendRef.current,
     );
 
+    const meanFaceDetectionMs =
+      faceMsCountRef.current > 0
+        ? faceMsSumRef.current / faceMsCountRef.current
+        : null;
+    const effectiveDurationMs = summary.durationMs;
+    const effectiveFps =
+      effectiveDurationMs > 0 && totalDetectFramesRef.current > 0
+        ? totalDetectFramesRef.current / (effectiveDurationMs / 1000)
+        : null;
+
     const completed: CompletedSessionData = {
       summary,
       samples,
       events,
       completedAt: new Date().toISOString(),
+      numThreads: numThreadsRef.current,
+      meanFaceDetectionMs,
+      effectiveFps,
+      lectureTitle: lectureTitle ?? null,
     };
 
     allSamplesRef.current = [];
     lastDetectionRef.current = null;
     lastFaceMsRef.current = null;
+    faceMsSumRef.current = 0;
+    faceMsCountRef.current = 0;
+    totalDetectFramesRef.current = 0;
     lastPredictionRef.current = null;
     frameTimestampsRef.current = [];
     sessionStartMsRef.current = 0;
@@ -596,7 +621,11 @@ export function useAnalysisPipeline({
         const t0 = performance.now();
         try {
           const detection = mediapipe.detectVideoFrame(video, now);
-          lastFaceMsRef.current = performance.now() - t0;
+          const detectMs = performance.now() - t0;
+          lastFaceMsRef.current = detectMs;
+          faceMsSumRef.current += detectMs;
+          faceMsCountRef.current += 1;
+          totalDetectFramesRef.current += 1;
           lastDetectionRef.current = detection;
           drawFaceOverlay(canvas, video, detection, showLandmarksRef.current);
 

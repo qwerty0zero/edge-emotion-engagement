@@ -13,6 +13,10 @@ export interface CompletedSessionData {
   readonly samples: readonly TimelineSample[];
   readonly events: readonly SessionEventMarker[];
   readonly completedAt: string;
+  readonly numThreads: number | null;
+  readonly meanFaceDetectionMs: number | null;
+  readonly effectiveFps: number | null;
+  readonly lectureTitle: string | null;
 }
 
 const EVENT_LABELS_PL: Readonly<Record<SessionEventType, string>> = {

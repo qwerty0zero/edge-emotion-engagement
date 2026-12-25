@@ -130,6 +130,12 @@ export function LiveScreen({ pipeline, onNavigateTab }: LiveScreenProps) {
             : "Gotowy do rozpoczęcia";
 
   const dominantClassId = pipeline.latestSample?.dominantEmotion?.id ?? null;
+  const activeLectureTitle =
+    lectureSource.kind === "demo"
+      ? "Architektura sieci konwolucyjnych"
+      : lectureSource.kind === "file"
+        ? lectureSource.fileName
+        : null;
 
   return (
     <div className="space-y-3">
@@ -161,7 +167,7 @@ export function LiveScreen({ pipeline, onNavigateTab }: LiveScreenProps) {
                 variant="outline"
                 size="md"
                 icon={<Square className="size-3.5" />}
-                onClick={pipeline.stopAndFinish}
+                onClick={() => pipeline.stopAndFinish(activeLectureTitle)}
                 className="shrink-0 border-red-200 bg-status-low-bg whitespace-nowrap text-red-700 hover:border-red-300 hover:bg-red-100"
               >
                 Zakończ i zobacz raport
@@ -299,7 +305,7 @@ export function LiveScreen({ pipeline, onNavigateTab }: LiveScreenProps) {
               variant="outline"
               size="sm"
               icon={<Square className="size-3" />}
-              onClick={pipeline.stopAndFinish}
+              onClick={() => pipeline.stopAndFinish(activeLectureTitle)}
               className="h-9 border-red-200 bg-status-low-bg px-3 text-xs font-semibold text-red-700"
             >
               Zakończ

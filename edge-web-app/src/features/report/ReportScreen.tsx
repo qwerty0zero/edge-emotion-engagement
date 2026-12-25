@@ -1,123 +1,231 @@
-import { ArrowLeft, FileText } from "lucide-react";
+import { Braces, Check, Download, Play } from "lucide-react";
+import { useEffect, useRef, useState, ViewTransition } from "react";
 
-import { formatDurationShort } from "../../components/layout/navigation";
-import { Badge, Button, Card, CardHeader } from "../../components/ui";
-import { MODEL_THEME } from "../../constants/theme";
+import { Button } from "../../components/ui";
+import {
+  buildSessionCsv,
+  buildSessionJson,
+  downloadTextFile,
+} from "../../utils/exportSession";
 import type { CompletedSessionData } from "../live/sessionMetrics";
+import { EmotionBreakdownCard } from "./EmotionBreakdownCard";
+import { KpiGrid } from "./KpiGrid";
+import { ReportEmptyState } from "./ReportEmptyState";
+import {
+  buildExportFilename,
+  computeReportMetrics,
+  formatDurationMmSs,
+  formatSessionDatePl,
+  pluralizePl,
+} from "./reportHelpers";
+import { ReportTimeline } from "./ReportTimeline";
+import { TechPrivacyCard } from "./TechPrivacyCard";
 
 export interface ReportScreenProps {
   readonly session: CompletedSessionData | null;
   readonly onStartNewSession: () => void;
 }
 
+type ExportKind = "csv" | "json";
+
 export function ReportScreen({
   session,
   onStartNewSession,
 }: ReportScreenProps) {
+  const [exportedKind, setExportedKind] = useState<ExportKind | null>(null);
+  const resetTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (resetTimerRef.current !== null) {
+        window.clearTimeout(resetTimerRef.current);
+      }
+    };
+  }, []);
+
+  const markExported = (kind: ExportKind): void => {
+    if (resetTimerRef.current !== null) {
+      window.clearTimeout(resetTimerRef.current);
+    }
+    setExportedKind(kind);
+    resetTimerRef.current = window.setTimeout(() => {
+      setExportedKind(null);
+      resetTimerRef.current = null;
+    }, 1500);
+  };
+
+  const handleExportCsv = (activeSession: CompletedSessionData): void => {
+    const csv = buildSessionCsv(activeSession.samples);
+    const filename = buildExportFilename(activeSession.completedAt, "csv");
+    downloadTextFile(csv, filename, "text/csv;charset=utf-8");
+    markExported("csv");
+  };
+
+  const handleExportJson = (activeSession: CompletedSessionData): void => {
+    const json = buildSessionJson(activeSession.summary, activeSession.samples);
+    const filename = buildExportFilename(activeSession.completedAt, "json");
+    downloadTextFile(json, filename, "application/json;charset=utf-8");
+    markExported("json");
+  };
+
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight text-slate-900">
-            Raport sesji
-          </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Podsumowanie zarejestrowanej sesji, oś czasu oraz eksport danych do
-            CSV i JSON.
-          </p>
+    <ViewTransition
+      key={session ? session.completedAt : "empty"}
+      enter="vt-fade-scale"
+      exit="vt-fade-scale"
+    >
+      {session ? (
+        (() => {
+          const metrics = computeReportMetrics(session);
+          const durationLabel = formatDurationMmSs(metrics.effectiveDurationMs);
+          const dateLabel = formatSessionDatePl(session.completedAt);
+          const sampleWord = pluralizePl(
+            session.summary.totalSamples,
+            "próbka",
+            "próbki",
+            "próbek",
+          );
+          const csvExported = exportedKind === "csv";
+          const jsonExported = exportedKind === "json";
+
+          return (
+            <div className="space-y-4 pb-2">
+              {/* Desktop Header */}
+              <div className="hidden flex-wrap items-start justify-between gap-4 md:flex">
+                <div className="min-w-0">
+                  <h1 className="text-xl font-bold tracking-tight text-slate-900 tabular-nums">
+                    Podsumowanie sesji • {dateLabel}
+                  </h1>
+                  <p className="mt-1 text-sm text-slate-500 tabular-nums">
+                    Czas trwania: {durationLabel}
+                    {session.lectureTitle
+                      ? ` • Wykład: ${session.lectureTitle}`
+                      : ""}
+                    {` • ${session.summary.totalSamples} ${sampleWord} (4 Hz)`}
+                  </p>
+                </div>
+
+                <div className="flex shrink-0 items-center gap-2">
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    icon={
+                      csvExported ? (
+                        <Check className="size-4" />
+                      ) : (
+                        <Download className="size-4" />
+                      )
+                    }
+                    onClick={() => handleExportCsv(session)}
+                    className="h-9 px-3.5"
+                  >
+                    {csvExported ? "Pobrano CSV" : "Eksportuj CSV"}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    icon={
+                      jsonExported ? (
+                        <Check className="size-4 text-emerald-600" />
+                      ) : (
+                        <Braces className="size-4" />
+                      )
+                    }
+                    onClick={() => handleExportJson(session)}
+                    className="h-9 px-3.5"
+                  >
+                    {jsonExported ? "Pobrano JSON" : "Eksportuj JSON"}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    icon={<Play className="size-3.5" />}
+                    onClick={onStartNewSession}
+                    className="h-9 px-3.5"
+                  >
+                    Nowa sesja
+                  </Button>
+                </div>
+              </div>
+
+              {/* Mobile Header */}
+              <div className="space-y-3 md:hidden">
+                <div>
+                  <h1 className="text-xl font-bold tracking-tight text-slate-900 tabular-nums">
+                    Podsumowanie sesji • {durationLabel}
+                  </h1>
+                  <p className="mt-0.5 text-xs text-slate-500 tabular-nums">
+                    {dateLabel} • {session.summary.totalSamples} {sampleWord}
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2.5">
+                  <Button
+                    variant="primary"
+                    size="md"
+                    fullWidth
+                    icon={
+                      csvExported ? (
+                        <Check className="size-4" />
+                      ) : (
+                        <Download className="size-4" />
+                      )
+                    }
+                    onClick={() => handleExportCsv(session)}
+                  >
+                    {csvExported ? "Pobrano CSV" : "Eksportuj CSV"}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="md"
+                    fullWidth
+                    icon={
+                      jsonExported ? (
+                        <Check className="size-4 text-emerald-600" />
+                      ) : (
+                        <Braces className="size-4" />
+                      )
+                    }
+                    onClick={() => handleExportJson(session)}
+                  >
+                    {jsonExported ? "Pobrano JSON" : "Eksportuj JSON"}
+                  </Button>
+                </div>
+              </div>
+
+              {/* KPI Grid */}
+              <KpiGrid session={session} metrics={metrics} />
+
+              {/* Full Interactive Timeline */}
+              <ReportTimeline session={session} metrics={metrics} />
+
+              {/* Bottom Breakdown + Technical & Privacy Grid */}
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                <EmotionBreakdownCard session={session} metrics={metrics} />
+                <TechPrivacyCard session={session} />
+              </div>
+
+              {/* Mobile New Session Action */}
+              <div className="md:hidden">
+                <Button
+                  variant="outline"
+                  size="md"
+                  fullWidth
+                  icon={<Play className="size-4" />}
+                  onClick={onStartNewSession}
+                >
+                  Nowa sesja
+                </Button>
+              </div>
+            </div>
+          );
+        })()
+      ) : (
+        <div className="space-y-4">
+          <h1 className="sr-only">Raport sesji</h1>
+          <ReportEmptyState onGoToLive={onStartNewSession} />
         </div>
-        <Badge variant={session ? "accent" : "neutral"}>
-          {session ? "Zapisano ostatnią sesję" : "Brak aktywnego raportu"}
-        </Badge>
-      </div>
-
-      <Card>
-        <CardHeader
-          title="Podsumowanie i eksport danych"
-          description="Pełny widok raportu z wykresami i eksportem CSV/JSON zostanie podłączony w kolejnym kroku."
-          action={
-            <Button
-              variant="outline"
-              size="sm"
-              icon={<ArrowLeft className="size-3.5" />}
-              onClick={onStartNewSession}
-            >
-              Wróć do sesji
-            </Button>
-          }
-        />
-
-        {session ? (
-          <div className="space-y-4 p-5">
-            <div className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800">
-              Sesja została poprawnie przekazana do raportu (
-              <span className="font-semibold tabular-nums">
-                {formatDurationShort(session.summary.durationMs)}
-              </span>
-              ,{" "}
-              <span className="font-semibold tabular-nums">
-                {session.summary.totalSamples}
-              </span>{" "}
-              próbek).
-            </div>
-
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-                <p className="text-xs text-slate-500">Czas trwania</p>
-                <p className="mt-1 font-mono text-lg font-semibold text-slate-900 tabular-nums">
-                  {formatDurationShort(session.summary.durationMs)}
-                </p>
-              </div>
-              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-                <p className="text-xs text-slate-500">Liczba próbek</p>
-                <p className="mt-1 font-mono text-lg font-semibold text-slate-900 tabular-nums">
-                  {session.summary.totalSamples}
-                </p>
-              </div>
-              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-                <p className="text-xs text-slate-500">Średnie zaangażowanie</p>
-                <p className="mt-1 font-mono text-lg font-semibold text-slate-900 tabular-nums">
-                  {session.summary.averageScorePct}%
-                </p>
-              </div>
-              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-                <p className="text-xs text-slate-500">Dominująca emocja</p>
-                <p className="mt-1 text-base font-semibold text-slate-900">
-                  {session.summary.dominantEmotion?.pl ?? "Brak danych"}
-                </p>
-              </div>
-            </div>
-
-            <p className="text-xs text-slate-500">
-              Model:{" "}
-              <span className="font-medium text-slate-700">
-                {MODEL_THEME[session.summary.modelId].label}
-              </span>{" "}
-              • Backend:{" "}
-              <span className="font-mono font-medium text-slate-700 uppercase">
-                {session.summary.backend}
-              </span>{" "}
-              • Zdarzenia:{" "}
-              <span className="font-mono font-medium text-slate-700 tabular-nums">
-                {session.events.length}
-              </span>
-            </p>
-          </div>
-        ) : (
-          <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
-            <div className="flex size-12 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
-              <FileText className="size-6" aria-hidden="true" />
-            </div>
-            <p className="mt-3 text-sm font-medium text-slate-900">
-              Brak zakończonej sesji do wyświetlenia
-            </p>
-            <p className="mt-1 max-w-md text-xs text-slate-500">
-              Uruchom sesję na żywo i kliknij „Zakończ i zobacz raport”, aby
-              przekazać dane do podsumowania i eksportu CSV/JSON.
-            </p>
-          </div>
-        )}
-      </Card>
-    </div>
+      )}
+    </ViewTransition>
   );
 }

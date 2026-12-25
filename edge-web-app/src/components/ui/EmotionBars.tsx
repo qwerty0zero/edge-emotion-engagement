@@ -7,6 +7,7 @@ export interface EmotionBarsProps {
   readonly probs: readonly number[] | null;
   readonly dominantClassId?: number | null;
   readonly collapsible?: boolean;
+  readonly embedded?: boolean;
   readonly title?: string;
   readonly subtitle?: string;
   readonly className?: string;
@@ -111,6 +112,7 @@ export function EmotionBars({
   probs,
   dominantClassId = null,
   collapsible = false,
+  embedded = false,
   title,
   subtitle = "7 klas • softmax",
   className = "",
@@ -119,6 +121,14 @@ export function EmotionBars({
   const heading =
     title ??
     (collapsible ? "Rozkład emocji (7 klas)" : "Rozkład emocji (na żywo)");
+
+  if (embedded) {
+    return (
+      <div className={className}>
+        <EmotionBarsRows probs={probs} dominantClassId={resolvedDominant} />
+      </div>
+    );
+  }
 
   if (collapsible) {
     return (
