@@ -9,7 +9,7 @@
     "dev": "bun run sync-assets && vite",
     "build": "bun run sync-assets && bun check --no-script -b && vite build",
     "check": "bun check --no-script -b",
-    "lint": "bun lint --no-script",
+    "lint": "bun lint --no-script --max-warnings 0",
     "fmt": "bun fmt --no-script",
     "fmt:check": "bun fmt --no-script --check",
     "preview": "vite preview"
@@ -31,6 +31,7 @@
     "@vitejs/plugin-react": "^6.3.1",
     "babel-plugin-react-compiler": "1.0.0",
     "lefthook": "2.3.3",
+    "oxlint-tailwindcss": "1.18.0",
     "tailwindcss": "4.3.5",
     "typescript": "~7.1.2",
     "vite": "^8.4.5"
