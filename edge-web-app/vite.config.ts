@@ -97,6 +97,28 @@ export default defineConfig({
   worker: {
     format: "es",
   },
+  build: {
+    target: "esnext",
+    modulePreload: {
+      polyfill: false,
+    },
+    sourcemap: false,
+    rolldownOptions: {
+      treeshake: {
+        manualPureFunctions: ["console.log", "console.debug"],
+      },
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: "vendor-react",
+              test: /[\\/]node_modules[\\/](?:react|react-dom|scheduler)[\\/]/,
+            },
+          ],
+        },
+      },
+    },
+  },
   optimizeDeps: {
     exclude: ["onnxruntime-web"],
   },
