@@ -24,13 +24,14 @@ interface RibbonSegment {
 }
 
 const MISSING_FACE_RIBBON_COLOR = "#CBD5E1";
+const SVG_WIDTH = 1000;
+const SVG_HEIGHT = 100;
+const RIBBON_HEIGHT = 18;
 
 const buildRibbonSegments = (
   samples: readonly TimelineSample[],
   windowStartMs: number,
   windowDurationMs: number,
-  plotLeft: number,
-  plotWidth: number,
 ): readonly RibbonSegment[] => {
   if (samples.length === 0 || windowDurationMs <= 0) return [];
 
@@ -45,11 +46,10 @@ const buildRibbonSegments = (
     const endMs = Math.min(windowStartMs + windowDurationMs, rawEndMs);
     if (endMs <= startMs) continue;
 
-    const x =
-      plotLeft + ((startMs - windowStartMs) / windowDurationMs) * plotWidth;
+    const x = ((startMs - windowStartMs) / windowDurationMs) * SVG_WIDTH;
     const width = Math.max(
-      1.2,
-      ((endMs - startMs) / windowDurationMs) * plotWidth,
+      1.5,
+      ((endMs - startMs) / windowDurationMs) * SVG_WIDTH,
     );
     const emotionPl = sample.faceDetected ? sample.dominantEmotion?.pl : null;
     const color = emotionPl
@@ -85,24 +85,6 @@ export function TimelineChart({
   className = "",
 }: TimelineChartProps) {
   const gradientId = useId();
-  const clipId = useId();
-
-  const vbWidth = compact ? 340 : 1240;
-  const vbHeight = compact ? 168 : 162;
-  const plotLeft = compact ? 30 : 48;
-  const plotRight = vbWidth - (compact ? 12 : 18);
-  const plotWidth = plotRight - plotLeft;
-  const plotTop = compact ? 14 : 12;
-  const plotBottom = compact ? 124 : 112;
-  const plotHeight = plotBottom - plotTop;
-  const ribbonTop = compact ? 136 : 120;
-  const ribbonHeight = compact ? 18 : 16;
-  const xAxisY = compact ? 164 : 152;
-
-  const yForPct = (pct: number): number => {
-    const clamped = Math.min(100, Math.max(0, pct));
-    return plotBottom - (clamped / 100) * plotHeight;
-  };
 
   const windowDurationMs = windowSec * 1000;
   const latestElapsedMs = samples[samples.length - 1]?.elapsedMs ?? 0;
@@ -112,11 +94,15 @@ export function TimelineChart({
   const visibleSamples = samples.filter((s) => s.elapsedMs >= windowStartMs);
 
   const points = visibleSamples.map((sample) => {
-    const x =
-      plotLeft +
-      ((sample.elapsedMs - windowStartMs) / windowDurationMs) * plotWidth;
-    const y = yForPct(sample.scorePct);
-    return { x, y, sample };
+    const ratio = (sample.elapsedMs - windowStartMs) / windowDurationMs;
+    const clampedPct = Math.min(100, Math.max(0, sample.scorePct));
+    return {
+      x: ratio * SVG_WIDTH,
+      y: SVG_HEIGHT - clampedPct,
+      xPct: ratio * 100,
+      yPct: 100 - clampedPct,
+      sample,
+    };
   });
 
   const linePath =
@@ -134,15 +120,13 @@ export function TimelineChart({
   const lastPoint = points[points.length - 1];
   const areaPath =
     points.length >= 2 && firstPoint && lastPoint
-      ? `${linePath} L ${lastPoint.x.toFixed(1)} ${plotBottom.toFixed(1)} L ${firstPoint.x.toFixed(1)} ${plotBottom.toFixed(1)} Z`
+      ? `${linePath} L ${lastPoint.x.toFixed(1)} ${SVG_HEIGHT} L ${firstPoint.x.toFixed(1)} ${SVG_HEIGHT} Z`
       : "";
 
   const ribbonSegments = buildRibbonSegments(
     visibleSamples,
     windowStartMs,
     windowDurationMs,
-    plotLeft,
-    plotWidth,
   );
 
   const desktopTicks = [0, 10, 20, 30, 40, 50, 60];
@@ -151,13 +135,18 @@ export function TimelineChart({
     ? "Brak danych — rozpocznij sesję"
     : "Wykres uruchomi się po rozpoczęciu sesji";
 
+  const gridColsClass = compact
+    ? "grid-cols-[2rem_minmax(0,1fr)]"
+    : "grid-cols-[2.5rem_minmax(0,1fr)]";
+  const plotHeightClass = compact ? "h-[104px]" : "h-[110px]";
+
   return (
     <Card
       padding="sm"
       className={["overflow-hidden", className].filter(Boolean).join(" ")}
     >
       {compact ? (
-        <div className="mb-2 flex items-center justify-between gap-2">
+        <div className="mb-2.5 flex items-center justify-between gap-2">
           <h2 className="text-sm font-semibold text-slate-900">
             Oś czasu na żywo ({windowSec} s)
           </h2>
@@ -166,7 +155,7 @@ export function TimelineChart({
           </span>
         </div>
       ) : (
-        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-3">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Activity
               className="h-4 w-4 shrink-0 text-[#2563EB]"
@@ -198,250 +187,200 @@ export function TimelineChart({
         </div>
       )}
 
-      <svg
-        viewBox={`0 0 ${vbWidth} ${vbHeight}`}
+      {/* Plot area: HTML crisp labels + geometry-only SVG */}
+      <div
         role="img"
         aria-label="Wykres zaangażowania i emocji w czasie rzeczywistym"
-        className="block h-auto w-full md:max-h-[168px]"
       >
-        <defs>
-          <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#2563EB" stopOpacity="0.14" />
-            <stop offset="100%" stopColor="#2563EB" stopOpacity="0.01" />
-          </linearGradient>
-          <clipPath id={clipId}>
-            <rect
-              x={plotLeft}
-              y={ribbonTop}
-              width={plotWidth}
-              height={ribbonHeight}
-              rx={5}
-            />
-          </clipPath>
-        </defs>
-
-        {/* Horizontal grid & thresholds */}
-        <line
-          x1={plotLeft}
-          y1={yForPct(100)}
-          x2={plotRight}
-          y2={yForPct(100)}
-          stroke="#F1F5F9"
-          strokeWidth={1}
-        />
-        <line
-          x1={plotLeft}
-          y1={yForPct(70)}
-          x2={plotRight}
-          y2={yForPct(70)}
-          stroke="#A7F3D0"
-          strokeWidth={1}
-        />
-        <line
-          x1={plotLeft}
-          y1={yForPct(40)}
-          x2={plotRight}
-          y2={yForPct(40)}
-          stroke="#FDE68A"
-          strokeWidth={1}
-        />
-        <line
-          x1={plotLeft}
-          y1={yForPct(0)}
-          x2={plotRight}
-          y2={yForPct(0)}
-          stroke="#E2E8F0"
-          strokeWidth={1}
-        />
-
-        {/* Y-axis labels */}
-        <text
-          x={plotLeft - 8}
-          y={yForPct(100) + 3}
-          textAnchor="end"
-          fill="#94A3B8"
-          fontSize={compact ? 9.5 : 10}
-          className="tabular-nums font-mono"
+        <div
+          className={["grid items-stretch gap-x-2", gridColsClass].join(" ")}
         >
-          {compact ? "100" : "100%"}
-        </text>
-        <text
-          x={plotLeft - 8}
-          y={yForPct(70) + 3}
-          textAnchor="end"
-          fill="#059669"
-          fontSize={compact ? 9.5 : 10}
-          fontWeight={600}
-          className="tabular-nums font-mono"
-        >
-          {compact ? "70" : "70%"}
-        </text>
-        <text
-          x={plotLeft - 8}
-          y={yForPct(40) + 3}
-          textAnchor="end"
-          fill="#D97706"
-          fontSize={compact ? 9.5 : 10}
-          fontWeight={600}
-          className="tabular-nums font-mono"
-        >
-          {compact ? "40" : "40%"}
-        </text>
-        <text
-          x={plotLeft - 8}
-          y={yForPct(0) + 3}
-          textAnchor="end"
-          fill="#94A3B8"
-          fontSize={compact ? 9.5 : 10}
-          className="tabular-nums font-mono"
-        >
-          {compact ? "0" : "0%"}
-        </text>
-
-        {/* Threshold text labels (desktop only, inset away from live endpoint) */}
-        {!compact ? (
-          <>
-            <text
-              x={plotRight - 44}
-              y={yForPct(70) - 5}
-              textAnchor="end"
-              fill="#059669"
-              fontSize={10}
-              fontWeight={600}
-              paintOrder="stroke"
-              stroke="#FFFFFF"
-              strokeWidth={3.5}
-              strokeLinejoin="round"
-              className="tabular-nums font-mono"
-            >
-              próg 70%
-            </text>
-            <text
-              x={plotRight - 44}
-              y={yForPct(40) + 12}
-              textAnchor="end"
-              fill="#D97706"
-              fontSize={10}
-              fontWeight={600}
-              paintOrder="stroke"
-              stroke="#FFFFFF"
-              strokeWidth={3.5}
-              strokeLinejoin="round"
-              className="tabular-nums font-mono"
-            >
-              próg 40%
-            </text>
-          </>
-        ) : null}
-
-        {/* Curve fill + line */}
-        {areaPath ? <path d={areaPath} fill={`url(#${gradientId})`} /> : null}
-        {linePath ? (
-          <path
-            d={linePath}
-            fill="none"
-            stroke="#2563EB"
-            strokeWidth={compact ? 2.2 : 2.5}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        ) : null}
-
-        {/* Live endpoint dot */}
-        {isActive && lastPoint ? (
-          <g>
-            <circle
-              cx={lastPoint.x}
-              cy={lastPoint.y}
-              r={5.5}
-              fill="#FFFFFF"
-              stroke="#CBD5E1"
-              strokeWidth={1}
-            />
-            <circle cx={lastPoint.x} cy={lastPoint.y} r={3.5} fill="#2563EB" />
-          </g>
-        ) : null}
-
-        {/* Empty state hint */}
-        {showEmptyOverlay ? (
-          <text
-            x={plotLeft + plotWidth / 2}
-            y={(yForPct(70) + yForPct(40)) / 2 + 4}
-            textAnchor="middle"
-            fill="#64748B"
-            fontSize={compact ? 11.5 : 12.5}
-            fontWeight={500}
+          {/* Y-axis labels */}
+          <div
+            className={[
+              "relative select-none text-right font-mono text-[11px] leading-none tabular-nums",
+              plotHeightClass,
+            ].join(" ")}
+            aria-hidden="true"
           >
-            {emptyText}
-          </text>
-        ) : null}
+            <span className="absolute right-0 top-0 -translate-y-1/2 text-slate-400">
+              {compact ? "100" : "100%"}
+            </span>
+            <span className="absolute right-0 top-[30%] -translate-y-1/2 font-semibold text-[#059669]">
+              {compact ? "70" : "70%"}
+            </span>
+            <span className="absolute right-0 top-[60%] -translate-y-1/2 font-semibold text-[#D97706]">
+              {compact ? "40" : "40%"}
+            </span>
+            <span className="absolute right-0 top-full -translate-y-1/2 text-slate-400">
+              {compact ? "0" : "0%"}
+            </span>
+          </div>
+
+          {/* Geometry-only SVG + HTML overlays */}
+          <div className={["relative min-w-0", plotHeightClass].join(" ")}>
+            <svg
+              viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`}
+              preserveAspectRatio="none"
+              className="block h-full w-full overflow-visible"
+              aria-hidden="true"
+            >
+              <defs>
+                <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#2563EB" stopOpacity="0.14" />
+                  <stop offset="100%" stopColor="#2563EB" stopOpacity="0.01" />
+                </linearGradient>
+              </defs>
+
+              <line
+                x1={0}
+                y1={0}
+                x2={SVG_WIDTH}
+                y2={0}
+                stroke="#F1F5F9"
+                strokeWidth={1}
+                vectorEffect="non-scaling-stroke"
+              />
+              <line
+                x1={0}
+                y1={30}
+                x2={SVG_WIDTH}
+                y2={30}
+                stroke="#A7F3D0"
+                strokeWidth={1}
+                vectorEffect="non-scaling-stroke"
+              />
+              <line
+                x1={0}
+                y1={60}
+                x2={SVG_WIDTH}
+                y2={60}
+                stroke="#FDE68A"
+                strokeWidth={1}
+                vectorEffect="non-scaling-stroke"
+              />
+              <line
+                x1={0}
+                y1={SVG_HEIGHT}
+                x2={SVG_WIDTH}
+                y2={SVG_HEIGHT}
+                stroke="#E2E8F0"
+                strokeWidth={1}
+                vectorEffect="non-scaling-stroke"
+              />
+
+              {areaPath ? (
+                <path d={areaPath} fill={`url(#${gradientId})`} />
+              ) : null}
+              {linePath ? (
+                <path
+                  d={linePath}
+                  fill="none"
+                  stroke="#2563EB"
+                  strokeWidth={compact ? 2 : 2.25}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  vectorEffect="non-scaling-stroke"
+                />
+              ) : null}
+            </svg>
+
+            {/* Threshold text labels (desktop only, crisp constant size) */}
+            {!compact ? (
+              <>
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute right-3 -translate-y-full rounded bg-white/85 px-1 pb-0.5 font-mono text-[11px] font-semibold leading-none tabular-nums text-[#059669]"
+                  style={{ top: "30%" }}
+                >
+                  próg 70%
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute right-3 rounded bg-white/85 px-1 pt-0.5 font-mono text-[11px] font-semibold leading-none tabular-nums text-[#D97706]"
+                  style={{ top: "60%" }}
+                >
+                  próg 40%
+                </span>
+              </>
+            ) : null}
+
+            {/* Live endpoint dot (HTML circle — never stretches) */}
+            {isActive && lastPoint ? (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#2563EB] shadow-xs ring-2 ring-white"
+                style={{
+                  left: `${lastPoint.xPct}%`,
+                  top: `${lastPoint.yPct}%`,
+                }}
+              />
+            ) : null}
+
+            {/* Empty state hint */}
+            {showEmptyOverlay ? (
+              <div className="pointer-events-none absolute inset-0 flex items-center justify-center px-2 text-center">
+                <span className="rounded bg-white/80 px-2 py-0.5 text-xs font-medium text-slate-500">
+                  {emptyText}
+                </span>
+              </div>
+            ) : null}
+          </div>
+        </div>
 
         {/* Synchronous Emotion Ribbon */}
-        <text
-          x={plotLeft - 8}
-          y={ribbonTop + ribbonHeight / 2 + 3.5}
-          textAnchor="end"
-          fill="#94A3B8"
-          fontSize={compact ? 9.5 : 10}
-          fontWeight={500}
+        <div
+          className={["mt-2.5 grid items-center gap-x-2", gridColsClass].join(
+            " ",
+          )}
         >
-          {compact ? "Emo" : "Emocje"}
-        </text>
-        <rect
-          x={plotLeft}
-          y={ribbonTop}
-          width={plotWidth}
-          height={ribbonHeight}
-          rx={5}
-          fill="#F1F5F9"
-          stroke="#E2E8F0"
-          strokeWidth={1}
-        />
-        <g clipPath={`url(#${clipId})`}>
-          {ribbonSegments.map((seg) => (
-            <rect
-              key={seg.key}
-              x={seg.x}
-              y={ribbonTop}
-              width={seg.width}
-              height={ribbonHeight}
-              fill={seg.color}
+          <span className="select-none text-right text-[11px] font-medium leading-none text-slate-400">
+            {compact ? "Emo" : "Emocje"}
+          </span>
+          <div className="h-[18px] w-full overflow-hidden rounded-md border border-slate-200 bg-slate-100">
+            <svg
+              viewBox={`0 0 ${SVG_WIDTH} ${RIBBON_HEIGHT}`}
+              preserveAspectRatio="none"
+              className="block h-full w-full"
+              aria-hidden="true"
             >
-              <title>{seg.label}</title>
-            </rect>
-          ))}
-        </g>
-
-        {/* X-axis ticks (desktop) */}
-        {!compact
-          ? desktopTicks.map((offsetSec) => {
-              const ratio = offsetSec / windowSec;
-              const x = plotLeft + ratio * plotWidth;
-              const isEnd = offsetSec === windowSec;
-              const label = isEnd
-                ? isActive
-                  ? `teraz (${formatDurationShort(elapsedSec * 1000)})`
-                  : "00:00"
-                : `-${windowSec - offsetSec} s`;
-
-              return (
-                <text
-                  key={offsetSec}
-                  x={x}
-                  y={xAxisY}
-                  textAnchor={
-                    offsetSec === 0 ? "start" : isEnd ? "end" : "middle"
-                  }
-                  fill="#94A3B8"
-                  fontSize={10}
-                  className="tabular-nums font-mono"
+              {ribbonSegments.map((seg) => (
+                <rect
+                  key={seg.key}
+                  x={seg.x}
+                  y={0}
+                  width={seg.width}
+                  height={RIBBON_HEIGHT}
+                  fill={seg.color}
                 >
-                  {label}
-                </text>
-              );
-            })
-          : null}
-      </svg>
+                  <title>{seg.label}</title>
+                </rect>
+              ))}
+            </svg>
+          </div>
+        </div>
+
+        {/* X-axis ticks (desktop only) */}
+        {!compact ? (
+          <div
+            className={["mt-1.5 grid gap-x-2", gridColsClass].join(" ")}
+            aria-hidden="true"
+          >
+            <div />
+            <div className="flex items-center justify-between font-mono text-[11px] leading-none tabular-nums text-slate-400">
+              {desktopTicks.map((offsetSec) => {
+                const isEnd = offsetSec === windowSec;
+                const label = isEnd
+                  ? isActive
+                    ? `teraz (${formatDurationShort(elapsedSec * 1000)})`
+                    : "00:00"
+                  : `-${windowSec - offsetSec} s`;
+                return <span key={offsetSec}>{label}</span>;
+              })}
+            </div>
+          </div>
+        ) : null}
+      </div>
     </Card>
   );
 }
