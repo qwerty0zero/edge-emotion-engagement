@@ -1,15 +1,25 @@
 import type {
   BackendProvider,
   EmotionPrediction,
+  LoadModelOptions,
   ModelId,
   ModelMeta,
+  WarmupProgress,
   WorkerLoadResult,
   WorkerRequest,
   WorkerResponse,
 } from "./types";
 
-interface PendingRequest<T> {
-  resolve: (value: T) => void;
+const DEFAULT_WARMUP_ITERATIONS = 10;
+
+interface PendingLoad {
+  resolve: (value: WorkerLoadResult) => void;
+  reject: (reason: Error) => void;
+  onWarmupProgress?: (progress: WarmupProgress) => void;
+}
+
+interface PendingInference {
+  resolve: (value: EmotionPrediction) => void;
   reject: (reason: Error) => void;
 }
 
@@ -17,14 +27,8 @@ export class EmotionClient {
   private readonly worker: Worker;
   private nextRequestId = 1;
   private busy = false;
-  private readonly pendingLoads = new Map<
-    number,
-    PendingRequest<WorkerLoadResult>
-  >();
-  private readonly pendingInferences = new Map<
-    number,
-    PendingRequest<EmotionPrediction>
-  >();
+  private readonly pendingLoads = new Map<number, PendingLoad>();
+  private readonly pendingInferences = new Map<number, PendingInference>();
 
   constructor() {
     this.worker = new Worker(new URL("./emotionWorker.ts", import.meta.url), {
@@ -45,6 +49,11 @@ export class EmotionClient {
   }
 
   private handleMessage(msg: WorkerResponse): void {
+    if (msg.type === "warmupProgress") {
+      const pending = this.pendingLoads.get(msg.requestId);
+      pending?.onWarmupProgress?.(msg.progress);
+      return;
+    }
     if (msg.type === "loaded") {
       const pending = this.pendingLoads.get(msg.requestId);
       this.pendingLoads.delete(msg.requestId);
@@ -86,11 +95,14 @@ export class EmotionClient {
     modelId: ModelId,
     backend: BackendProvider,
     meta: ModelMeta,
+    options: LoadModelOptions = {},
   ): Promise<WorkerLoadResult> {
     const entry = meta.models.find((item) => item.id === modelId);
     if (!entry) {
       throw new Error(`Model "${modelId}" is missing from model_meta.json`);
     }
+    const warmupIterations =
+      options.warmupIterations ?? DEFAULT_WARMUP_ITERATIONS;
     const requestId = this.nextRequestId++;
     const payload: WorkerRequest = {
       type: "load",
@@ -99,9 +111,14 @@ export class EmotionClient {
       modelFile: entry.file,
       backend,
       meta,
+      warmupIterations,
     };
     return new Promise<WorkerLoadResult>((resolve, reject) => {
-      this.pendingLoads.set(requestId, { resolve, reject });
+      this.pendingLoads.set(requestId, {
+        resolve,
+        reject,
+        onWarmupProgress: options.onWarmupProgress,
+      });
       this.worker.postMessage(payload);
     });
   }

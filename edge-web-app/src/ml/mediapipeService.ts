@@ -4,13 +4,40 @@ import {
   type NormalizedLandmark,
 } from "@mediapipe/tasks-vision";
 
-import type { BoundingBox, FaceDetectionResult, HeadPose } from "./types";
+import type {
+  BoundingBox,
+  FaceDetectionResult,
+  HeadPose,
+  NormalizedPoint,
+} from "./types";
 
 const MEDIAPIPE_WASM_PATH = "/mediapipe/wasm";
 const FACE_LANDMARKER_MODEL_PATH = "/models/face_landmarker.task";
 const DEFAULT_BBOX_PADDING_RATIO = 0.18;
 const DEFAULT_CROP_SIZE = 224;
 const RAD_TO_DEG = 180 / Math.PI;
+
+// Compact subset of MediaPipe FaceMesh indices (oval contour, eyebrows, eyes, nose, lips)
+// for fast 2D canvas overlay rendering without cloning all 478 landmarks per frame.
+export const OVERLAY_LANDMARK_INDICES: readonly number[] = [
+  // Face oval
+  10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378,
+  400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21,
+  54, 103, 67, 109,
+  // Left eyebrow
+  70, 63, 105, 66, 107,
+  // Right eyebrow
+  336, 296, 334, 293, 300,
+  // Left eye
+  33, 160, 158, 133, 153, 144,
+  // Right eye
+  362, 385, 387, 263, 373, 380,
+  // Nose bridge & tip
+  168, 6, 197, 195, 5, 4, 1, 98, 327,
+  // Outer lips
+  61, 146, 91, 181, 84, 17, 314, 405, 321, 375, 291, 409, 270, 269, 267, 0, 37,
+  39, 40, 185,
+];
 
 const clamp = (value: number, min: number, max: number): number =>
   Math.min(max, Math.max(min, value));
@@ -50,6 +77,18 @@ const extractSquareBoundingBox = (
   const y = clamp(centerY - paddedSide / 2, 0, frameHeight - paddedSide);
 
   return { x, y, size: paddedSide };
+};
+
+const extractOverlayLandmarks = (
+  landmarks: readonly NormalizedLandmark[],
+): NormalizedPoint[] => {
+  const subset: NormalizedPoint[] = [];
+  for (const idx of OVERLAY_LANDMARK_INDICES) {
+    const lm = landmarks[idx];
+    if (!lm) continue;
+    subset.push({ x: lm.x, y: lm.y });
+  }
+  return subset;
 };
 
 const extractHeadPoseDegrees = (matrixData: readonly number[]): HeadPose => {
@@ -93,6 +132,8 @@ const extractBlinkScore = (
 
 export class MediapipeFaceService {
   private landmarker: FaceLandmarker | null = null;
+  private lastTimestampMs: number | null = null;
+  private timestampOffsetMs = 0;
 
   async init(): Promise<void> {
     if (this.landmarker !== null) return;
@@ -127,6 +168,26 @@ export class MediapipeFaceService {
     }
   }
 
+  /**
+   * Shift the internal monotonic clock offset so a new video source or looped MP4
+   * starting at timestamp 0 never violates MediaPipe VIDEO mode monotonicity.
+   */
+  resetTimestamps(): void {
+    if (this.lastTimestampMs !== null) {
+      this.timestampOffsetMs = this.lastTimestampMs + 1;
+    }
+  }
+
+  private nextMonotonicTimestamp(rawTimestampMs: number): number {
+    let effective = rawTimestampMs + this.timestampOffsetMs;
+    if (this.lastTimestampMs !== null && effective <= this.lastTimestampMs) {
+      this.timestampOffsetMs = this.lastTimestampMs + 1 - rawTimestampMs;
+      effective = this.lastTimestampMs + 1;
+    }
+    this.lastTimestampMs = effective;
+    return effective;
+  }
+
   detectVideoFrame(
     video: HTMLVideoElement,
     timestampMs: number,
@@ -139,16 +200,18 @@ export class MediapipeFaceService {
     const height = video.videoHeight;
     if (width <= 0 || height <= 0) return null;
 
-    const result = this.landmarker.detectForVideo(video, timestampMs);
-    const landmarks = result.faceLandmarks[0];
-    if (!landmarks || landmarks.length === 0) return null;
+    const monotonicTs = this.nextMonotonicTimestamp(timestampMs);
+    const result = this.landmarker.detectForVideo(video, monotonicTs);
+    const rawLandmarks = result.faceLandmarks[0];
+    if (!rawLandmarks || rawLandmarks.length === 0) return null;
 
     const boundingBox = extractSquareBoundingBox(
-      landmarks,
+      rawLandmarks,
       width,
       height,
       paddingRatio,
     );
+    const landmarks = extractOverlayLandmarks(rawLandmarks);
 
     const matrix = result.facialTransformationMatrixes[0];
     const headPose = matrix ? extractHeadPoseDegrees(matrix.data) : null;
@@ -158,12 +221,14 @@ export class MediapipeFaceService {
       ? extractBlinkScore(blendshape.categories)
       : null;
 
-    return { boundingBox, headPose, blinkScore };
+    return { boundingBox, headPose, blinkScore, landmarks };
   }
 
   dispose(): void {
     this.landmarker?.close();
     this.landmarker = null;
+    this.lastTimestampMs = null;
+    this.timestampOffsetMs = 0;
   }
 }
 

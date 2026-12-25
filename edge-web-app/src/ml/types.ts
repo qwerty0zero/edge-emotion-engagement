@@ -54,6 +54,11 @@ export interface GoldenSamplesFile {
   readonly samples: readonly GoldenSample[];
 }
 
+export interface NormalizedPoint {
+  readonly x: number;
+  readonly y: number;
+}
+
 export interface BoundingBox {
   readonly x: number;
   readonly y: number;
@@ -70,6 +75,12 @@ export interface FaceDetectionResult {
   readonly boundingBox: BoundingBox;
   readonly headPose: HeadPose | null;
   readonly blinkScore: number | null;
+  readonly landmarks: readonly NormalizedPoint[];
+}
+
+export interface WarmupProgress {
+  readonly current: number;
+  readonly total: number;
 }
 
 export interface EmotionPrediction {
@@ -86,9 +97,16 @@ export interface WorkerLoadResult {
   readonly requestedBackend: BackendProvider;
   readonly actualBackend: BackendProvider;
   readonly loadTimeMs: number;
+  readonly warmupMs: number;
+  readonly warmupIterations: number;
   readonly numThreads: number;
   readonly crossOriginIsolated: boolean;
   readonly fallbackReason: string | null;
+}
+
+export interface LoadModelOptions {
+  readonly warmupIterations?: number;
+  readonly onWarmupProgress?: (progress: WarmupProgress) => void;
 }
 
 export type WorkerRequest =
@@ -99,6 +117,7 @@ export type WorkerRequest =
       readonly modelFile: string;
       readonly backend: BackendProvider;
       readonly meta: ModelMeta;
+      readonly warmupIterations: number;
     }
   | {
       readonly type: "infer";
@@ -109,6 +128,11 @@ export type WorkerRequest =
     };
 
 export type WorkerResponse =
+  | {
+      readonly type: "warmupProgress";
+      readonly requestId: number;
+      readonly progress: WarmupProgress;
+    }
   | {
       readonly type: "loaded";
       readonly requestId: number;
@@ -124,3 +148,145 @@ export type WorkerResponse =
       readonly requestId: number;
       readonly message: string;
     };
+
+export type EngagementStatus = "Wysokie" | "Średnie" | "Niskie" | "Brak twarzy";
+
+export type SessionEventType = "distraction" | "fatigue" | "face_lost";
+
+export interface EngagementConfig {
+  readonly emotionWeights: readonly [
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+  ];
+  readonly componentWeights: {
+    readonly emotion: number;
+    readonly pose: number;
+    readonly eyes: number;
+  };
+  readonly pose: {
+    readonly yawFullDeg: number;
+    readonly yawZeroDeg: number;
+    readonly pitchFullDeg: number;
+    readonly pitchZeroDeg: number;
+  };
+  readonly eyes: {
+    readonly blinkThreshold: number;
+    readonly graceDurationMs: number;
+    readonly fatigueZeroMs: number;
+  };
+  readonly faceLossGraceMs: number;
+  readonly emaAlpha: number;
+  readonly thresholdsPct: {
+    readonly high: number;
+    readonly medium: number;
+  };
+}
+
+export interface EngagementInput {
+  readonly timestampMs: number;
+  readonly faceDetected: boolean;
+  readonly probs: readonly number[] | null;
+  readonly headPose: HeadPose | null;
+  readonly blinkScore: number | null;
+}
+
+export interface EngagementScoreResult {
+  readonly rawScore: number;
+  readonly smoothedScore: number;
+  readonly scorePct: number;
+  readonly emotionScore: number;
+  readonly poseScore: number;
+  readonly eyesScore: number;
+  readonly status: EngagementStatus;
+  readonly activeEvent: SessionEventType | null;
+  readonly eyesClosedDurationMs: number;
+  readonly faceMissingDurationMs: number;
+}
+
+export interface TimelineSample {
+  readonly timestampMs: number;
+  readonly elapsedMs: number;
+  readonly faceDetected: boolean;
+  readonly scorePct: number;
+  readonly rawScorePct: number;
+  readonly emotionScore: number;
+  readonly poseScore: number;
+  readonly eyesScore: number;
+  readonly status: EngagementStatus;
+  readonly activeEvent: SessionEventType | null;
+  readonly dominantEmotion: EmotionClassMeta | null;
+  readonly dominantEmotionProb: number | null;
+  readonly probs: readonly number[] | null;
+  readonly headPose: HeadPose | null;
+  readonly blinkScore: number | null;
+  readonly eyesClosedDurationMs: number;
+  readonly faceMissingDurationMs: number;
+  readonly inferenceMs: number | null;
+  readonly preprocessMs: number | null;
+}
+
+export interface SessionEventMarker {
+  readonly id: string;
+  readonly type: SessionEventType;
+  readonly labelPl: string;
+  readonly startTimestampMs: number;
+  readonly endTimestampMs: number;
+  readonly durationMs: number;
+}
+
+export interface SessionSummary {
+  readonly durationMs: number;
+  readonly totalSamples: number;
+  readonly averageScorePct: number;
+  readonly highEngagementPct: number;
+  readonly mediumEngagementPct: number;
+  readonly lowEngagementPct: number;
+  readonly faceMissingPct: number;
+  readonly dominantEmotion: EmotionClassMeta | null;
+  readonly eventCounts: Readonly<Record<SessionEventType, number>>;
+  readonly meanInferenceMs: number | null;
+  readonly p95InferenceMs: number | null;
+  readonly modelId: ModelId;
+  readonly backend: BackendProvider;
+}
+
+export interface ModelBenchmarkResult {
+  readonly modelId: ModelId;
+  readonly modelLabel: string;
+  readonly architecture: ModelArchitecture;
+  readonly precision: ModelPrecision;
+  readonly requestedBackend: BackendProvider;
+  readonly actualBackend: BackendProvider;
+  readonly loadTimeMs: number;
+  readonly warmupMs: number;
+  readonly warmupIterations: number;
+  readonly timedRuns: number;
+  readonly meanPreprocessMs: number;
+  readonly meanInferenceMs: number;
+  readonly p95InferenceMs: number;
+  readonly meanTotalMs: number;
+  readonly fpsEstimate: number;
+  readonly fallbackReason: string | null;
+  readonly error: string | null;
+}
+
+export interface ParityRow {
+  readonly model: ModelId;
+  readonly requestedBackend: BackendProvider;
+  readonly actualBackend: BackendProvider | null;
+  readonly status: "PASS" | "FAIL";
+  readonly top1Matches: number;
+  readonly totalSamples: number;
+  readonly maxAbsDiffProbs: number | null;
+  readonly meanInferenceMs: number | null;
+  readonly loadTimeMs: number | null;
+  readonly warmupMs: number | null;
+  readonly numThreads: number | null;
+  readonly fallbackNote: string | null;
+  readonly error: string | null;
+}

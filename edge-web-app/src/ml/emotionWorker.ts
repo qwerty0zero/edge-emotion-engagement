@@ -4,6 +4,7 @@ import * as ort from "onnxruntime-web/webgpu";
 
 import type {
   BackendProvider,
+  ModelId,
   ModelMeta,
   WorkerRequest,
   WorkerResponse,
@@ -25,6 +26,20 @@ let activeBackend: BackendProvider = "wasm";
 
 const postResponse = (message: WorkerResponse): void => {
   self.postMessage(message);
+};
+
+const releaseCurrentSession = async (): Promise<void> => {
+  if (currentSession === null) return;
+  const sessionToRelease = currentSession;
+  currentSession = null;
+  try {
+    await sessionToRelease.release();
+  } catch (releaseError: unknown) {
+    console.warn(
+      "[emotionWorker] Failed to release previous session:",
+      releaseError,
+    );
+  }
 };
 
 const preprocessImageData = (
@@ -67,17 +82,52 @@ const softmax = (logits: Float32Array): number[] => {
   return exps.map((val) => val / sumExp);
 };
 
+const runWarmup = async (
+  session: ort.InferenceSession,
+  imageSize: number,
+  warmupIterations: number,
+  requestId: number,
+): Promise<number> => {
+  if (warmupIterations <= 0) return 0;
+
+  const dummyData = new Float32Array(3 * imageSize * imageSize);
+  const dummyTensor = new ort.Tensor("float32", dummyData, [
+    1,
+    3,
+    imageSize,
+    imageSize,
+  ]);
+
+  const warmupStart = performance.now();
+  try {
+    for (let i = 1; i <= warmupIterations; i += 1) {
+      const outputs = await session.run({ input: dummyTensor });
+      for (const tensor of Object.values(outputs)) {
+        tensor.dispose();
+      }
+      postResponse({
+        type: "warmupProgress",
+        requestId,
+        progress: { current: i, total: warmupIterations },
+      });
+    }
+  } finally {
+    dummyTensor.dispose();
+  }
+
+  return performance.now() - warmupStart;
+};
+
 const loadModel = async (
-  modelId: Extract<WorkerRequest, { type: "load" }>["modelId"],
+  requestId: number,
+  modelId: ModelId,
   modelFile: string,
   requestedBackend: BackendProvider,
   meta: ModelMeta,
+  warmupIterations: number,
 ): Promise<Extract<WorkerResponse, { type: "loaded" }>["result"]> => {
-  const start = performance.now();
-  if (currentSession !== null) {
-    await currentSession.release();
-    currentSession = null;
-  }
+  const loadStart = performance.now();
+  await releaseCurrentSession();
 
   const modelUrl = `/models/${modelFile}`;
   const response = await fetch(modelUrl);
@@ -88,10 +138,11 @@ const loadModel = async (
 
   let actualBackend: BackendProvider = requestedBackend;
   let fallbackReason: string | null = null;
+  let session: ort.InferenceSession;
 
   if (requestedBackend === "webgpu") {
     try {
-      currentSession = await ort.InferenceSession.create(modelBytes, {
+      session = await ort.InferenceSession.create(modelBytes, {
         executionProviders: ["webgpu"],
         graphOptimizationLevel: "all",
       });
@@ -105,27 +156,38 @@ const loadModel = async (
         `[emotionWorker] WebGPU failed for ${modelId}, falling back to WASM: ${reason}`,
       );
       actualBackend = "wasm";
-      currentSession = await ort.InferenceSession.create(modelBytes, {
+      session = await ort.InferenceSession.create(modelBytes, {
         executionProviders: ["wasm"],
         graphOptimizationLevel: "all",
       });
     }
   } else {
-    currentSession = await ort.InferenceSession.create(modelBytes, {
+    session = await ort.InferenceSession.create(modelBytes, {
       executionProviders: ["wasm"],
       graphOptimizationLevel: "all",
     });
   }
 
+  const loadTimeMs = performance.now() - loadStart;
+  const safeWarmupIterations = Math.max(0, Math.floor(warmupIterations));
+  const warmupMs = await runWarmup(
+    session,
+    meta.image_size,
+    safeWarmupIterations,
+    requestId,
+  );
+
+  currentSession = session;
   currentMeta = meta;
   activeBackend = actualBackend;
-  const loadTimeMs = performance.now() - start;
 
   return {
     modelId,
     requestedBackend,
     actualBackend,
     loadTimeMs,
+    warmupMs,
+    warmupIterations: safeWarmupIterations,
     numThreads: resolveNumThreads(),
     crossOriginIsolated: self.crossOriginIsolated,
     fallbackReason,
@@ -203,10 +265,12 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>): Promise<void> => {
   try {
     if (msg.type === "load") {
       const result = await loadModel(
+        msg.requestId,
         msg.modelId,
         msg.modelFile,
         msg.backend,
         msg.meta,
+        msg.warmupIterations,
       );
       postResponse({ type: "loaded", requestId: msg.requestId, result });
       return;
