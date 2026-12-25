@@ -1,5 +1,8 @@
 import type {
-  ModelBenchmarkResult,
+  BackendProvider,
+  ModelArchitecture,
+  ModelId,
+  ModelPrecision,
   SessionSummary,
   TimelineSample,
 } from "../ml";
@@ -28,17 +31,20 @@ export const BENCHMARK_CSV_HEADERS = [
   "model_label",
   "architecture",
   "precision",
+  "size_mib",
   "requested_backend",
   "actual_backend",
-  "load_time_ms",
+  "load_ms",
   "warmup_ms",
   "warmup_iterations",
-  "timed_runs",
+  "mean_face_detect_ms",
   "mean_preprocess_ms",
   "mean_inference_ms",
   "p95_inference_ms",
-  "mean_total_ms",
-  "fps_estimate",
+  "effective_fps",
+  "average_engagement_pct",
+  "fp32_agreement_pct",
+  "sample_count",
   "fallback_reason",
   "error",
 ] as const;
@@ -50,10 +56,45 @@ export interface SessionExportPayload {
   readonly records: readonly TimelineSample[];
 }
 
+export interface BenchmarkVideoMeta {
+  readonly fileName: string;
+  readonly durationSec: number;
+  readonly width: number;
+  readonly height: number;
+  readonly samplingStepMs: number;
+  readonly sampleCount: number;
+}
+
+export interface BenchmarkRunResult {
+  readonly modelId: ModelId;
+  readonly modelLabel: string;
+  readonly architecture: ModelArchitecture;
+  readonly precision: ModelPrecision;
+  readonly sizeMb: number;
+  readonly requestedBackend: BackendProvider;
+  readonly actualBackend: BackendProvider;
+  readonly numThreads: number | null;
+  readonly loadMs: number;
+  readonly warmupMs: number;
+  readonly warmupIterations: number;
+  readonly meanFaceDetectMs: number;
+  readonly meanPreprocessMs: number;
+  readonly meanInferenceMs: number;
+  readonly p95InferenceMs: number;
+  readonly effectiveFps: number;
+  readonly averageEngagementPct: number;
+  readonly fp32AgreementPct: number | null;
+  readonly sampleCount: number;
+  readonly fallbackReason: string | null;
+  readonly error: string | null;
+  readonly samples: readonly TimelineSample[];
+}
+
 export interface BenchmarkExportPayload {
-  readonly schemaVersion: 1;
+  readonly schemaVersion: 2;
   readonly exportedAt: string;
-  readonly results: readonly ModelBenchmarkResult[];
+  readonly video: BenchmarkVideoMeta | null;
+  readonly results: readonly BenchmarkRunResult[];
 }
 
 const escapeCsvField = (value: string | number | boolean | null): string => {
@@ -123,7 +164,7 @@ export const buildSessionJson = (
 };
 
 export const buildBenchmarkCsv = (
-  results: readonly ModelBenchmarkResult[],
+  results: readonly BenchmarkRunResult[],
 ): string => {
   const lines: string[] = [BENCHMARK_CSV_HEADERS.join(",")];
 
@@ -133,17 +174,20 @@ export const buildBenchmarkCsv = (
       item.modelLabel,
       item.architecture,
       item.precision,
+      formatFixed(item.sizeMb, 2),
       item.requestedBackend,
       item.actualBackend,
-      formatFixed(item.loadTimeMs, 2),
+      formatFixed(item.loadMs, 2),
       formatFixed(item.warmupMs, 2),
       item.warmupIterations,
-      item.timedRuns,
+      formatFixed(item.meanFaceDetectMs, 2),
       formatFixed(item.meanPreprocessMs, 2),
       formatFixed(item.meanInferenceMs, 2),
       formatFixed(item.p95InferenceMs, 2),
-      formatFixed(item.meanTotalMs, 2),
-      formatFixed(item.fpsEstimate, 2),
+      formatFixed(item.effectiveFps, 2),
+      formatPct(item.averageEngagementPct),
+      formatFixed(item.fp32AgreementPct, 1),
+      item.sampleCount,
       item.fallbackReason ?? "",
       item.error ?? "",
     ];
@@ -154,11 +198,13 @@ export const buildBenchmarkCsv = (
 };
 
 export const buildBenchmarkJson = (
-  results: readonly ModelBenchmarkResult[],
+  results: readonly BenchmarkRunResult[],
+  video: BenchmarkVideoMeta | null = null,
 ): string => {
   const payload: BenchmarkExportPayload = {
-    schemaVersion: 1,
+    schemaVersion: 2,
     exportedAt: new Date().toISOString(),
+    video,
     results,
   };
   return JSON.stringify(payload, null, 2);

@@ -16,6 +16,7 @@ import {
   TAB_INDEX,
 } from "./components/layout";
 import { BenchmarkScreen } from "./features/benchmark/BenchmarkScreen";
+import { useBenchmarkRunner } from "./features/benchmark/useBenchmarkRunner";
 import { LiveScreen } from "./features/live/LiveScreen";
 import type { CompletedSessionData } from "./features/live/sessionMetrics";
 import { useAnalysisPipeline } from "./features/live/useAnalysisPipeline";
@@ -33,6 +34,9 @@ export function App() {
   const [dismissedFallback, setDismissedFallback] = useState<string | null>(
     null,
   );
+  const [benchmarkFallbackReason, setBenchmarkFallbackReason] = useState<
+    string | null
+  >(null);
 
   const navigateToTab = (nextTab: AppTab): void => {
     if (nextTab === activeTabRef.current) return;
@@ -58,12 +62,18 @@ export function App() {
     },
   });
 
+  const benchmark = useBenchmarkRunner({
+    onFallbackReason: setBenchmarkFallbackReason,
+  });
+
   const isRecording =
     pipeline.status === "running" || pipeline.status === "paused";
+  const isLiveSessionActive =
+    pipeline.status === "running" || pipeline.status === "loading";
   const lastReportDurationMs = lastSession
     ? lastSession.summary.durationMs
     : null;
-  const fallbackMessage = pipeline.fallbackReason;
+  const fallbackMessage = pipeline.fallbackReason ?? benchmarkFallbackReason;
   const showFallbackBanner =
     fallbackMessage !== null && fallbackMessage !== dismissedFallback;
 
@@ -105,7 +115,13 @@ export function App() {
           />
         );
       case "benchmark":
-        return <BenchmarkScreen />;
+        return (
+          <BenchmarkScreen
+            benchmark={benchmark}
+            isLiveSessionActive={isLiveSessionActive}
+            onPauseLiveSession={pipeline.pauseSession}
+          />
+        );
     }
   };
 
