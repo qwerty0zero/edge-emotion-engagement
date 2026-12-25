@@ -296,7 +296,8 @@ dialog[data-sheet][open]::backdrop {
 
 select.custom-select {
   width: 100%;
-  min-width: 14rem;
+  min-width: 0;
+  max-width: 100%;
   border-radius: 0.5rem;
   border: 1px solid #e2e8f0;
   background-color: #ffffff;

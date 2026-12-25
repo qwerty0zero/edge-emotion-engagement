@@ -154,7 +154,7 @@ const TOTAL_DEMO_SEC = DEMO_SLIDES.length * DEMO_SLIDE_DURATION_SEC;
 function CnnPipelineDiagram() {
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-3 sm:p-4">
-      <div className="flex flex-wrap items-center justify-center gap-1.5 sm:flex-nowrap sm:justify-between sm:gap-2">
+      <div className="flex flex-wrap items-center justify-center gap-1.5 xl:flex-nowrap xl:justify-between xl:gap-2">
         <div className="flex min-w-[4.5rem] flex-1 flex-col items-center rounded-lg border border-[#BFDBFE] bg-[#F8FBFF] px-2 py-2.5 text-center">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EFF6FF] text-[#2563EB]">
             <ImageIcon className="h-4 w-4" aria-hidden="true" />
@@ -168,7 +168,7 @@ function CnnPipelineDiagram() {
         </div>
 
         <span
-          className="hidden text-xs font-medium text-slate-300 sm:inline"
+          className="hidden text-xs font-medium text-slate-300 xl:inline"
           aria-hidden="true"
         >
           →
@@ -192,7 +192,7 @@ function CnnPipelineDiagram() {
         </div>
 
         <span
-          className="hidden text-xs font-medium text-slate-300 sm:inline"
+          className="hidden text-xs font-medium text-slate-300 xl:inline"
           aria-hidden="true"
         >
           →
@@ -214,7 +214,7 @@ function CnnPipelineDiagram() {
         </div>
 
         <span
-          className="hidden text-xs font-medium text-slate-300 sm:inline"
+          className="hidden text-xs font-medium text-slate-300 xl:inline"
           aria-hidden="true"
         >
           →
@@ -233,7 +233,7 @@ function CnnPipelineDiagram() {
         </div>
 
         <span
-          className="hidden text-xs font-medium text-slate-300 sm:inline"
+          className="hidden text-xs font-medium text-slate-300 xl:inline"
           aria-hidden="true"
         >
           →

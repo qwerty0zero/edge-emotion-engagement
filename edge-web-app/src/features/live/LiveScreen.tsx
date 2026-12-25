@@ -111,8 +111,8 @@ export function LiveScreen({ pipeline, onNavigateTab }: LiveScreenProps) {
       <h1 className="sr-only">Sesja na żywo</h1>
 
       {/* Desktop control toolbar */}
-      <div className="hidden items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-3.5 py-2 md:flex">
-        <div className="flex min-w-0 items-center gap-2.5">
+      <div className="hidden flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 md:flex">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           {isLive ? (
             <>
               <Button
@@ -128,6 +128,7 @@ export function LiveScreen({ pipeline, onNavigateTab }: LiveScreenProps) {
                 onClick={
                   isRunning ? pipeline.pauseSession : pipeline.resumeSession
                 }
+                className="shrink-0 whitespace-nowrap"
               >
                 {isRunning ? "Wstrzymaj" : "Wznów"}
               </Button>
@@ -136,7 +137,7 @@ export function LiveScreen({ pipeline, onNavigateTab }: LiveScreenProps) {
                 size="md"
                 icon={<Square className="h-3.5 w-3.5" />}
                 onClick={pipeline.stopAndFinish}
-                className="border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C] hover:border-[#FCA5A5] hover:bg-[#FEE2E2]"
+                className="shrink-0 whitespace-nowrap border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C] hover:border-[#FCA5A5] hover:bg-[#FEE2E2]"
               >
                 Zakończ i zobacz raport
               </Button>
@@ -148,6 +149,7 @@ export function LiveScreen({ pipeline, onNavigateTab }: LiveScreenProps) {
               disabled={isLoading}
               icon={<Play className="h-4 w-4" />}
               onClick={() => void pipeline.startSession()}
+              className="shrink-0 whitespace-nowrap"
             >
               {isLoading ? "Ładowanie..." : "Rozpocznij sesję"}
             </Button>
@@ -176,10 +178,12 @@ export function LiveScreen({ pipeline, onNavigateTab }: LiveScreenProps) {
             <span>{timerFormatted}</span>
           </div>
 
-          <span className="truncate text-xs text-slate-500">{statusText}</span>
+          <span className="hidden truncate text-xs text-slate-500 xl:inline">
+            {statusText}
+          </span>
         </div>
 
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           <Select
             aria-label="Wybór modelu klasyfikacji emocji"
             value={pipeline.modelId}
@@ -194,7 +198,7 @@ export function LiveScreen({ pipeline, onNavigateTab }: LiveScreenProps) {
                 pipeline.warmupEnabled,
               );
             }}
-            containerClassName="w-[21rem]"
+            containerClassName="min-w-0 w-[16rem] lg:w-[17.5rem] xl:w-[21rem]"
             className="h-9 text-xs"
           />
 
@@ -245,21 +249,23 @@ export function LiveScreen({ pipeline, onNavigateTab }: LiveScreenProps) {
             </button>
           </div>
 
-          <Button
-            variant="outline"
-            size="sm"
-            icon={
-              lectureCollapsed ? (
-                <PanelLeftOpen className="h-3.5 w-3.5" />
-              ) : (
-                <PanelLeftClose className="h-3.5 w-3.5" />
-              )
-            }
-            onClick={handleToggleLecture}
-            className="h-9"
-          >
-            {lectureCollapsed ? "Rozwiń lekcję" : "Zwiń lekcję"}
-          </Button>
+          <div className="hidden shrink-0 lg:block">
+            <Button
+              variant="outline"
+              size="sm"
+              icon={
+                lectureCollapsed ? (
+                  <PanelLeftOpen className="h-3.5 w-3.5" />
+                ) : (
+                  <PanelLeftClose className="h-3.5 w-3.5" />
+                )
+              }
+              onClick={handleToggleLecture}
+              className="h-9 whitespace-nowrap"
+            >
+              {lectureCollapsed ? "Rozwiń lekcję" : "Zwiń lekcję"}
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -330,10 +336,10 @@ export function LiveScreen({ pipeline, onNavigateTab }: LiveScreenProps) {
       {/* Main 1:1 responsive workspace grid (single CameraPreview & EngagementCard instances) */}
       <div
         className={[
-          "flex flex-col gap-3 md:grid",
+          "flex flex-col gap-3 lg:grid",
           lectureCollapsed
-            ? "md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]"
-            : "md:grid-cols-[minmax(0,1.38fr)_minmax(0,1fr)]",
+            ? "lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]"
+            : "lg:grid-cols-[minmax(0,1.38fr)_minmax(0,1fr)]",
         ].join(" ")}
       >
         {/* Mobile collapsed lecture accordion */}
@@ -352,10 +358,10 @@ export function LiveScreen({ pipeline, onNavigateTab }: LiveScreenProps) {
           />
         </div>
 
-        {/* Desktop lecture player column (animated via ViewTransition on collapse/expand) */}
+        {/* Desktop/Tablet lecture player column (animated via ViewTransition on collapse/expand) */}
         {!lectureCollapsed ? (
           <ViewTransition enter="vt-fade-scale" exit="vt-fade-scale">
-            <div className="hidden md:col-start-1 md:row-span-3 md:row-start-1 md:block">
+            <div className="order-1 hidden md:block lg:col-start-1 lg:row-span-3 lg:row-start-1">
               <LecturePlayer
                 source={lectureSource}
                 onSelectFile={handleSelectFile}
@@ -376,8 +382,8 @@ export function LiveScreen({ pipeline, onNavigateTab }: LiveScreenProps) {
           className={[
             "order-2",
             lectureCollapsed
-              ? "md:col-start-1 md:row-span-2 md:row-start-1"
-              : "md:col-start-2 md:row-start-1",
+              ? "lg:col-start-1 lg:row-span-2 lg:row-start-1"
+              : "lg:col-start-2 lg:row-start-1",
           ].join(" ")}
         >
           <CameraPreview
@@ -403,8 +409,8 @@ export function LiveScreen({ pipeline, onNavigateTab }: LiveScreenProps) {
           className={[
             "order-3",
             lectureCollapsed
-              ? "md:col-start-2 md:row-start-1"
-              : "md:col-start-2 md:row-start-2",
+              ? "lg:col-start-2 lg:row-start-1"
+              : "lg:col-start-2 lg:row-start-2",
           ].join(" ")}
         >
           <EngagementCard
@@ -420,10 +426,10 @@ export function LiveScreen({ pipeline, onNavigateTab }: LiveScreenProps) {
         {/* Desktop EmotionBars (expanded) */}
         <div
           className={[
-            "hidden md:block",
+            "order-4 hidden md:block",
             lectureCollapsed
-              ? "md:col-start-2 md:row-start-2"
-              : "md:col-start-2 md:row-start-3",
+              ? "lg:col-start-2 lg:row-start-2"
+              : "lg:col-start-2 lg:row-start-3",
           ].join(" ")}
         >
           <EmotionBars
