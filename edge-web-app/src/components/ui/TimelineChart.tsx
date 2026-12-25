@@ -150,7 +150,7 @@ export function TimelineChart({
           <h2 className="text-sm font-semibold text-slate-900">
             Oś czasu na żywo ({windowSec} s)
           </h2>
-          <span className="tabular-nums font-mono text-[11px] text-slate-400">
+          <span className="font-mono text-[11px] text-slate-400 tabular-nums">
             Score 0-100%
           </span>
         </div>
@@ -158,13 +158,13 @@ export function TimelineChart({
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Activity
-              className="h-4 w-4 shrink-0 text-[#2563EB]"
+              className="size-4 shrink-0 text-accent"
               aria-hidden="true"
             />
             <h2 className="text-sm font-semibold text-slate-900">
               Oś czasu na żywo (ostatnie {windowSec} s)
             </h2>
-            <span className="rounded-md bg-[#EFF6FF] px-2 py-0.5 text-[11px] font-medium text-[#2563EB]">
+            <span className="rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-accent">
               Engagement Score
             </span>
           </div>
@@ -176,7 +176,7 @@ export function TimelineChart({
             {EMOTION_THEME_LIST.map((emotion) => (
               <li key={emotion.en} className="inline-flex items-center gap-1.5">
                 <span
-                  className="h-2.5 w-2.5 shrink-0 rounded-[3px]"
+                  className="size-2.5 shrink-0 rounded-[3px]"
                   style={{ backgroundColor: emotion.color }}
                   aria-hidden="true"
                 />
@@ -203,16 +203,16 @@ export function TimelineChart({
             ].join(" ")}
             aria-hidden="true"
           >
-            <span className="absolute right-0 top-0 -translate-y-1/2 text-slate-400">
+            <span className="absolute top-0 right-0 -translate-y-1/2 text-slate-400">
               {compact ? "100" : "100%"}
             </span>
-            <span className="absolute right-0 top-[30%] -translate-y-1/2 font-semibold text-[#059669]">
+            <span className="absolute top-[30%] right-0 -translate-y-1/2 font-semibold text-emerald-600">
               {compact ? "70" : "70%"}
             </span>
-            <span className="absolute right-0 top-[60%] -translate-y-1/2 font-semibold text-[#D97706]">
+            <span className="absolute top-[60%] right-0 -translate-y-1/2 font-semibold text-amber-600">
               {compact ? "40" : "40%"}
             </span>
-            <span className="absolute right-0 top-full -translate-y-1/2 text-slate-400">
+            <span className="absolute top-full right-0 -translate-y-1/2 text-slate-400">
               {compact ? "0" : "0%"}
             </span>
           </div>
@@ -222,7 +222,7 @@ export function TimelineChart({
             <svg
               viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`}
               preserveAspectRatio="none"
-              className="block h-full w-full overflow-visible"
+              className="block size-full overflow-visible"
               aria-hidden="true"
             >
               <defs>
@@ -290,14 +290,14 @@ export function TimelineChart({
               <>
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute right-3 -translate-y-full rounded bg-white/85 px-1 pb-0.5 font-mono text-[11px] font-semibold leading-none tabular-nums text-[#059669]"
+                  className="pointer-events-none absolute right-3 -translate-y-full rounded bg-white/85 px-1 pb-0.5 font-mono text-[11px] leading-none font-semibold text-emerald-600 tabular-nums"
                   style={{ top: "30%" }}
                 >
                   próg 70%
                 </span>
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute right-3 rounded bg-white/85 px-1 pt-0.5 font-mono text-[11px] font-semibold leading-none tabular-nums text-[#D97706]"
+                  className="pointer-events-none absolute right-3 rounded bg-white/85 px-1 pt-0.5 font-mono text-[11px] leading-none font-semibold text-amber-600 tabular-nums"
                   style={{ top: "60%" }}
                 >
                   próg 40%
@@ -309,7 +309,7 @@ export function TimelineChart({
             {isActive && lastPoint ? (
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#2563EB] shadow-xs ring-2 ring-white"
+                className="pointer-events-none absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent shadow-xs ring-2 ring-white"
                 style={{
                   left: `${lastPoint.xPct}%`,
                   top: `${lastPoint.yPct}%`,
@@ -334,14 +334,14 @@ export function TimelineChart({
             " ",
           )}
         >
-          <span className="select-none text-right text-[11px] font-medium leading-none text-slate-400">
+          <span className="text-right text-[11px] leading-none font-medium text-slate-400 select-none">
             {compact ? "Emo" : "Emocje"}
           </span>
           <div className="h-[18px] w-full overflow-hidden rounded-md border border-slate-200 bg-slate-100">
             <svg
               viewBox={`0 0 ${SVG_WIDTH} ${RIBBON_HEIGHT}`}
               preserveAspectRatio="none"
-              className="block h-full w-full"
+              className="block size-full"
               aria-hidden="true"
             >
               {ribbonSegments.map((seg) => (
@@ -367,7 +367,7 @@ export function TimelineChart({
             aria-hidden="true"
           >
             <div />
-            <div className="flex items-center justify-between font-mono text-[11px] leading-none tabular-nums text-slate-400">
+            <div className="flex items-center justify-between font-mono text-[11px] leading-none text-slate-400 tabular-nums">
               {desktopTicks.map((offsetSec) => {
                 const isEnd = offsetSec === windowSec;
                 const label = isEnd

@@ -29,8 +29,8 @@ export function BenchmarkScreen() {
           }
         />
         <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
-            <BarChart3 className="h-6 w-6" aria-hidden="true" />
+          <div className="flex size-12 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
+            <BarChart3 className="size-6" aria-hidden="true" />
           </div>
           <p className="mt-3 text-sm font-medium text-slate-900">
             Gotowy szkielet ekranu porównania modeli

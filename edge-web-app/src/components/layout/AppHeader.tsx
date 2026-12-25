@@ -14,21 +14,21 @@ export interface AppHeaderProps {
 const renderTabIcon = (tab: AppTab) => {
   switch (tab) {
     case "live":
-      return <Video className="h-4 w-4 shrink-0" aria-hidden="true" />;
+      return <Video className="size-4 shrink-0" aria-hidden="true" />;
     case "report":
-      return <TrendingUp className="h-4 w-4 shrink-0" aria-hidden="true" />;
+      return <TrendingUp className="size-4 shrink-0" aria-hidden="true" />;
     case "benchmark":
-      return <Layers className="h-4 w-4 shrink-0" aria-hidden="true" />;
+      return <Layers className="size-4 shrink-0" aria-hidden="true" />;
   }
 };
 
 export function BrandLogo() {
   return (
     <div
-      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#2563EB] text-white shadow-xs"
+      className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent text-white shadow-xs"
       aria-hidden="true"
     >
-      <ScanFace className="h-5 w-5" strokeWidth={2.1} />
+      <ScanFace className="size-5" strokeWidth={2.1} />
     </div>
   );
 }
@@ -47,14 +47,14 @@ export function AppHeader({
         <button
           type="button"
           onClick={() => onTabChange("live")}
-          className="flex shrink-0 cursor-pointer items-center gap-3 whitespace-nowrap rounded-lg text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB]"
+          className="flex shrink-0 cursor-pointer items-center gap-3 rounded-lg text-left whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           <BrandLogo />
           <div className="leading-tight">
-            <span className="block whitespace-nowrap text-base font-semibold tracking-tight text-slate-900">
+            <span className="block text-base font-semibold tracking-tight whitespace-nowrap text-slate-900">
               EdgeEngage
             </span>
-            <span className="hidden whitespace-nowrap text-xs text-slate-500 lg:block">
+            <span className="hidden text-xs whitespace-nowrap text-slate-500 lg:block">
               Analiza emocji i zaangażowania
             </span>
           </div>
@@ -76,10 +76,9 @@ export function AppHeader({
                 aria-current={isActive ? "page" : undefined}
                 onClick={() => onTabChange(item.id)}
                 className={[
-                  "relative inline-flex h-9 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg px-2.5 text-xs font-medium transition-colors duration-150 lg:px-3.5 lg:text-sm",
-                  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB]",
+                  "focus-visible:outline-accent relative inline-flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-lg px-2.5 text-xs font-medium whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 lg:px-3.5 lg:text-sm",
                   isActive
-                    ? "text-[#2563EB]"
+                    ? "text-accent"
                     : "text-slate-600 hover:text-slate-900",
                 ].join(" ")}
               >
@@ -99,14 +98,14 @@ export function AppHeader({
                   <span>{item.label}</span>
                   {showLiveDot ? (
                     <span
-                      className="h-2 w-2 shrink-0 rounded-full bg-[#EF4444] animate-pulse"
+                      className="size-2 shrink-0 animate-pulse rounded-full bg-status-low"
                       title="Nagrywanie sesji w toku"
                       aria-label="Nagrywanie w toku"
                     />
                   ) : null}
                   {showReportDot ? (
                     <span
-                      className="h-2 w-2 shrink-0 rounded-full bg-[#2563EB]"
+                      className="size-2 shrink-0 rounded-full bg-accent"
                       title="Dostępny zapisany raport sesji"
                       aria-label="Raport dostępny"
                     />
@@ -127,11 +126,11 @@ export function AppHeader({
           type="button"
           onClick={onOpenMenu}
           aria-label="Otwórz menu nawigacji"
-          className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-800 transition-colors hover:bg-slate-100 active:bg-slate-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB]"
+          className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-800 transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:bg-slate-200"
         >
-          <Menu className="h-5 w-5" aria-hidden="true" />
+          <Menu className="size-5" aria-hidden="true" />
         </button>
-        <span className="truncate whitespace-nowrap text-[17px] font-semibold tracking-tight text-slate-900">
+        <span className="truncate text-[17px] font-semibold tracking-tight text-slate-900">
           EdgeEngage
         </span>
       </div>

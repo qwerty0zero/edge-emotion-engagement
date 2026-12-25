@@ -39,7 +39,7 @@ export function ReportScreen({
             <Button
               variant="outline"
               size="sm"
-              icon={<ArrowLeft className="h-3.5 w-3.5" />}
+              icon={<ArrowLeft className="size-3.5" />}
               onClick={onStartNewSession}
             >
               Wróć do sesji
@@ -49,13 +49,13 @@ export function ReportScreen({
 
         {session ? (
           <div className="space-y-4 p-5">
-            <div className="rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] px-4 py-3 text-sm text-[#1E40AF]">
+            <div className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800">
               Sesja została poprawnie przekazana do raportu (
-              <span className="tabular-nums font-semibold">
+              <span className="font-semibold tabular-nums">
                 {formatDurationShort(session.summary.durationMs)}
               </span>
               ,{" "}
-              <span className="tabular-nums font-semibold">
+              <span className="font-semibold tabular-nums">
                 {session.summary.totalSamples}
               </span>{" "}
               próbek).
@@ -64,19 +64,19 @@ export function ReportScreen({
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
                 <p className="text-xs text-slate-500">Czas trwania</p>
-                <p className="tabular-nums mt-1 font-mono text-lg font-semibold text-slate-900">
+                <p className="mt-1 font-mono text-lg font-semibold text-slate-900 tabular-nums">
                   {formatDurationShort(session.summary.durationMs)}
                 </p>
               </div>
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
                 <p className="text-xs text-slate-500">Liczba próbek</p>
-                <p className="tabular-nums mt-1 font-mono text-lg font-semibold text-slate-900">
+                <p className="mt-1 font-mono text-lg font-semibold text-slate-900 tabular-nums">
                   {session.summary.totalSamples}
                 </p>
               </div>
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
                 <p className="text-xs text-slate-500">Średnie zaangażowanie</p>
-                <p className="tabular-nums mt-1 font-mono text-lg font-semibold text-slate-900">
+                <p className="mt-1 font-mono text-lg font-semibold text-slate-900 tabular-nums">
                   {session.summary.averageScorePct}%
                 </p>
               </div>
@@ -98,15 +98,15 @@ export function ReportScreen({
                 {session.summary.backend}
               </span>{" "}
               • Zdarzenia:{" "}
-              <span className="tabular-nums font-mono font-medium text-slate-700">
+              <span className="font-mono font-medium text-slate-700 tabular-nums">
                 {session.events.length}
               </span>
             </p>
           </div>
         ) : (
           <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
-              <FileText className="h-6 w-6" aria-hidden="true" />
+            <div className="flex size-12 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
+              <FileText className="size-6" aria-hidden="true" />
             </div>
             <p className="mt-3 text-sm font-medium text-slate-900">
               Brak zakończonej sesji do wyświetlenia

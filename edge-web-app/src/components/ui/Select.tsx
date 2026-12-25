@@ -70,14 +70,14 @@ export function Select({
               >
                 {option.colorDot ? (
                   <span
-                    className="h-2.5 w-2.5 shrink-0 rounded-full"
+                    className="size-2.5 shrink-0 rounded-full"
                     style={{ backgroundColor: option.colorDot }}
                     aria-hidden="true"
                   />
                 ) : null}
                 <span className="truncate">{option.label}</span>
                 {option.meta ? (
-                  <span className="tabular-nums shrink-0 text-xs font-normal text-slate-500">
+                  <span className="shrink-0 text-xs font-normal text-slate-500 tabular-nums">
                     • {option.meta}
                   </span>
                 ) : null}

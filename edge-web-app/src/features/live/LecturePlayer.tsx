@@ -153,14 +153,14 @@ function CnnPipelineDiagram() {
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-3 sm:p-4">
       <div className="flex flex-wrap items-center justify-center gap-1.5 xl:flex-nowrap xl:justify-between xl:gap-2">
-        <div className="flex min-w-[4.5rem] flex-1 flex-col items-center rounded-lg border border-[#BFDBFE] bg-[#F8FBFF] px-2 py-2.5 text-center">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EFF6FF] text-[#2563EB]">
-            <ImageIcon className="h-4 w-4" aria-hidden="true" />
+        <div className="flex min-w-[4.5rem] flex-1 flex-col items-center rounded-lg border border-blue-200 bg-accent-tint px-2 py-2.5 text-center">
+          <div className="flex size-8 items-center justify-center rounded-lg bg-blue-50 text-accent">
+            <ImageIcon className="size-4" aria-hidden="true" />
           </div>
           <span className="mt-2 text-[11px] font-semibold text-slate-900">
             Obraz RGB
           </span>
-          <span className="tabular-nums mt-0.5 font-mono text-[9.5px] text-slate-500">
+          <span className="mt-0.5 font-mono text-[9.5px] text-slate-500 tabular-nums">
             224×224×3
           </span>
         </div>
@@ -177,14 +177,14 @@ function CnnPipelineDiagram() {
             className="flex h-8 items-end justify-center gap-1"
             aria-hidden="true"
           >
-            <span className="h-5 w-1.5 rounded-xs bg-[#60A5FA]" />
-            <span className="h-7 w-1.5 rounded-xs bg-[#2563EB]" />
-            <span className="h-4 w-1.5 rounded-xs bg-[#93C5FD]" />
+            <span className="h-5 w-1.5 rounded-xs bg-blue-400" />
+            <span className="h-7 w-1.5 rounded-xs bg-accent" />
+            <span className="h-4 w-1.5 rounded-xs bg-blue-300" />
           </div>
           <span className="mt-2 text-[11px] font-semibold text-slate-900">
             Depthwise Conv
           </span>
-          <span className="tabular-nums mt-0.5 font-mono text-[9.5px] text-slate-500">
+          <span className="mt-0.5 font-mono text-[9.5px] text-slate-500 tabular-nums">
             3×3 • ReLU6
           </span>
         </div>
@@ -196,17 +196,17 @@ function CnnPipelineDiagram() {
           →
         </span>
 
-        <div className="flex min-w-[4.75rem] flex-1 flex-col items-center rounded-lg border border-[#DDD6FE] bg-[#F5F3FF] px-2 py-2.5 text-center">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EDE9FE] text-[#7C3AED]">
-            <Layers className="h-4 w-4" aria-hidden="true" />
+        <div className="flex min-w-[4.75rem] flex-1 flex-col items-center rounded-lg border border-violet-200 bg-violet-50 px-2 py-2.5 text-center">
+          <div className="flex size-8 items-center justify-center rounded-lg bg-violet-100 text-violet-600">
+            <Layers className="size-4" aria-hidden="true" />
           </div>
-          <span className="mt-1.5 text-[10px] font-semibold text-[#6D28D9]">
+          <span className="mt-1.5 text-[10px] font-semibold text-violet-700">
             SE Block
           </span>
           <span className="text-[11px] font-semibold text-slate-900">
             Bottleneck ×11
           </span>
-          <span className="tabular-nums mt-0.5 font-mono text-[9.5px] text-slate-500">
+          <span className="mt-0.5 font-mono text-[9.5px] text-slate-500 tabular-nums">
             14×14×96
           </span>
         </div>
@@ -219,13 +219,13 @@ function CnnPipelineDiagram() {
         </span>
 
         <div className="flex min-w-[4.25rem] flex-1 flex-col items-center rounded-lg border border-slate-200 bg-white px-2 py-2.5 text-center">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
-            <Cpu className="h-4 w-4" aria-hidden="true" />
+          <div className="flex size-8 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
+            <Cpu className="size-4" aria-hidden="true" />
           </div>
           <span className="mt-2 text-[11px] font-semibold text-slate-900">
             Avg Pool
           </span>
-          <span className="tabular-nums mt-0.5 font-mono text-[9.5px] text-slate-500">
+          <span className="mt-0.5 font-mono text-[9.5px] text-slate-500 tabular-nums">
             1×1×576
           </span>
         </div>
@@ -237,14 +237,14 @@ function CnnPipelineDiagram() {
           →
         </span>
 
-        <div className="flex min-w-[4.75rem] flex-1 flex-col items-center rounded-lg border border-[#A7F3D0] bg-[#ECFDF5] px-2 py-2.5 text-center">
-          <span className="text-[10px] font-semibold text-[#047857]">
+        <div className="flex min-w-[4.75rem] flex-1 flex-col items-center rounded-lg border border-emerald-200 bg-status-high-bg px-2 py-2.5 text-center">
+          <span className="text-[10px] font-semibold text-emerald-700">
             Softmax 7 klas
           </span>
           <span className="mt-1 text-[11px] font-semibold text-slate-900">
             Klasyfikator
           </span>
-          <span className="tabular-nums mt-0.5 font-mono text-[9.5px] text-[#059669]">
+          <span className="mt-0.5 font-mono text-[9.5px] text-emerald-600 tabular-nums">
             INT8 A16W8
           </span>
         </div>
@@ -358,12 +358,12 @@ export function LecturePlayer({
           className={[
             "flex aspect-video w-full flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-8 text-center transition-colors md:max-h-[470px]",
             dragActive
-              ? "border-[#2563EB] bg-[#EFF6FF]"
-              : "border-slate-300 bg-[#F8FAFC]",
+              ? "border-accent bg-blue-50"
+              : "bg-canvas border-slate-300",
           ].join(" ")}
         >
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-slate-200 bg-white text-[#2563EB] shadow-xs">
-            <Film className="h-6 w-6" aria-hidden="true" />
+          <div className="flex size-12 items-center justify-center rounded-xl border border-slate-200 bg-white text-accent shadow-xs">
+            <Film className="size-6" aria-hidden="true" />
           </div>
           <h3 className="mt-4 text-base font-semibold text-slate-900">
             Brak wczytanego materiału wideo
@@ -376,7 +376,7 @@ export function LecturePlayer({
             <Button
               variant="outline"
               size="md"
-              icon={<Upload className="h-4 w-4" />}
+              icon={<Upload className="size-4" />}
               onClick={handleOpenPicker}
             >
               Wczytaj własne wideo (.mp4)
@@ -384,9 +384,9 @@ export function LecturePlayer({
             <Button
               variant="secondary"
               size="md"
-              icon={<Play className="h-4 w-4" />}
+              icon={<Play className="size-4" />}
               onClick={onStartDemo}
-              className="border border-[#BFDBFE] bg-[#EFF6FF] text-[#2563EB] hover:bg-[#DBEAFE]"
+              className="border border-blue-200 bg-blue-50 text-accent hover:bg-blue-100"
             >
               Uruchom lekcję demo
             </Button>
@@ -414,17 +414,17 @@ export function LecturePlayer({
           key="demo"
           className="lecture-stage-enter overflow-hidden rounded-xl border border-slate-200 bg-white"
         >
-          <div className="flex min-h-[240px] w-full flex-col justify-between border-t-4 border-t-[#2563EB] bg-gradient-to-b from-white to-slate-50/70 p-4 sm:aspect-video sm:p-5 md:max-h-[422px]">
+          <div className="flex min-h-[240px] w-full flex-col justify-between border-t-4 border-t-accent bg-linear-to-b from-white to-slate-50/70 p-4 sm:aspect-video sm:p-5 md:max-h-[422px]">
             <div
               key={currentSlide.tag}
               className="lecture-slide-enter flex flex-1 flex-col justify-between"
             >
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="rounded-md bg-[#EFF6FF] px-2.5 py-1 text-[10.5px] font-semibold tracking-wide text-[#2563EB] uppercase">
+                  <span className="rounded-md bg-blue-50 px-2.5 py-1 text-[10.5px] font-semibold tracking-wide text-accent uppercase">
                     {currentSlide.tag}
                   </span>
-                  <span className="tabular-nums text-[11px] text-slate-400">
+                  <span className="text-[11px] text-slate-400 tabular-nums">
                     Slajd {slideIndex + 1} / {DEMO_SLIDES.length} • AFiB Vistula
                   </span>
                 </div>
@@ -448,7 +448,7 @@ export function LecturePlayer({
                         className="flex items-start gap-2.5 text-xs leading-relaxed text-slate-700 sm:text-sm"
                       >
                         <span
-                          className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#2563EB]"
+                          className="mt-1.5 size-1.5 shrink-0 rounded-full bg-accent"
                           aria-hidden="true"
                         />
                         <span>{bullet}</span>
@@ -458,7 +458,7 @@ export function LecturePlayer({
                 )}
               </div>
 
-              <p className="tabular-nums text-[11px] text-slate-500">
+              <p className="text-[11px] text-slate-500 tabular-nums">
                 {currentSlide.note}
               </p>
             </div>
@@ -491,7 +491,7 @@ export function LecturePlayer({
             >
               {hoverPreview ? (
                 <div
-                  className="pointer-events-none absolute -top-7 z-20 -translate-x-1/2 whitespace-nowrap rounded-md bg-slate-800 px-2 py-0.5 font-mono text-[10px] font-medium text-slate-100 shadow-md ring-1 ring-white/10"
+                  className="pointer-events-none absolute -top-7 z-20 -translate-x-1/2 rounded-md bg-slate-800 px-2 py-0.5 font-mono text-[10px] font-medium whitespace-nowrap text-slate-100 shadow-md ring-1 ring-white/10"
                   style={{
                     left: `clamp(2.75rem, ${hoverPreview.pct}%, calc(100% - 2.75rem))`,
                   }}
@@ -503,7 +503,7 @@ export function LecturePlayer({
 
               <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-slate-700 transition-[height] duration-150 group-hover:h-2">
                 <div
-                  className="h-full rounded-full bg-[#3B82F6]"
+                  className="h-full rounded-full bg-blue-500"
                   style={{ width: `${progressPct}%` }}
                 />
                 {/* Subtle slide boundary ticks */}
@@ -521,7 +521,7 @@ export function LecturePlayer({
               </div>
 
               <span
-                className="pointer-events-none absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-xs ring-2 ring-[#3B82F6]/30 transition-transform duration-150 group-hover:scale-110"
+                className="pointer-events-none absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-xs ring-2 ring-blue-500/30 transition-transform duration-150 group-hover:scale-110"
                 style={{ left: `${progressPct}%` }}
                 aria-hidden="true"
               />
@@ -549,12 +549,12 @@ export function LecturePlayer({
                   aria-label={
                     demoPlaying ? "Wstrzymaj lekcję" : "Odtwórz lekcję"
                   }
-                  className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-slate-200 hover:bg-slate-800 hover:text-white"
+                  className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-slate-200 hover:bg-slate-800 hover:text-white"
                 >
                   {demoPlaying ? (
-                    <Pause className="h-3.5 w-3.5" aria-hidden="true" />
+                    <Pause className="size-3.5" aria-hidden="true" />
                   ) : (
-                    <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                    <Play className="size-3.5" aria-hidden="true" />
                   )}
                 </button>
                 <button
@@ -562,34 +562,34 @@ export function LecturePlayer({
                   onClick={handlePrevSlide}
                   disabled={clampedTime <= 0}
                   aria-label="Poprzedni slajd"
-                  className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-slate-300 hover:bg-slate-800 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-slate-300 hover:bg-slate-800 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  <SkipBack className="h-3.5 w-3.5" aria-hidden="true" />
+                  <SkipBack className="size-3.5" aria-hidden="true" />
                 </button>
                 <button
                   type="button"
                   onClick={handleNextSlide}
                   disabled={slideIndex >= DEMO_SLIDES.length - 1}
                   aria-label="Następny slajd"
-                  className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-slate-300 hover:bg-slate-800 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-slate-300 hover:bg-slate-800 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  <SkipForward className="h-3.5 w-3.5" aria-hidden="true" />
+                  <SkipForward className="size-3.5" aria-hidden="true" />
                 </button>
-                <span className="tabular-nums ml-1 font-mono text-[11px] text-slate-300">
+                <span className="ml-1 font-mono text-[11px] text-slate-300 tabular-nums">
                   {formatDurationShort(clampedTime * 1000)} /{" "}
                   {formatDurationShort(TOTAL_DEMO_SEC * 1000)}
                 </span>
               </div>
 
               <div className="flex items-center gap-2">
-                <span className="tabular-nums hidden font-mono text-[11px] text-slate-400 sm:inline">
+                <span className="hidden font-mono text-[11px] text-slate-400 tabular-nums sm:inline">
                   Slajd {slideIndex + 1} / {DEMO_SLIDES.length}
                 </span>
                 <button
                   type="button"
                   onClick={onDemoSpeedCycle}
                   aria-label={`Prędkość odtwarzania: ${formatSpeed(demoSpeed)}`}
-                  className="tabular-nums cursor-pointer rounded-md bg-slate-800 px-2 py-0.5 font-mono text-[11px] font-medium text-slate-200 hover:bg-slate-700"
+                  className="cursor-pointer rounded-md bg-slate-800 px-2 py-0.5 font-mono text-[11px] font-medium text-slate-200 tabular-nums hover:bg-slate-700"
                 >
                   {formatSpeed(demoSpeed)}
                 </button>
@@ -628,25 +628,25 @@ export function LecturePlayer({
         className={["overflow-hidden", className].filter(Boolean).join(" ")}
       >
         <details className="lecture-details">
-          <summary className="flex cursor-pointer items-center justify-between gap-2 px-3.5 py-2.5 select-none focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#2563EB]">
+          <summary className="flex cursor-pointer items-center justify-between gap-2 px-3.5 py-2.5 select-none focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent">
             <span className="flex min-w-0 items-center gap-2 text-xs font-semibold text-slate-800">
               {source.kind === "empty" ? (
                 <Film
-                  className="h-4 w-4 shrink-0 text-slate-500"
+                  className="size-4 shrink-0 text-slate-500"
                   aria-hidden="true"
                 />
               ) : (
                 <MonitorPlay
-                  className="h-4 w-4 shrink-0 text-[#2563EB]"
+                  className="size-4 shrink-0 text-accent"
                   aria-hidden="true"
                 />
               )}
               <span className="truncate">{summaryLabel}</span>
             </span>
-            <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-[#2563EB]">
+            <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-accent">
               <span>{actionLabel}</span>
               <ChevronDown
-                className="details-chevron h-3.5 w-3.5"
+                className="details-chevron size-3.5"
                 aria-hidden="true"
               />
             </span>
@@ -665,7 +665,7 @@ export function LecturePlayer({
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <MonitorPlay
-            className="h-4 w-4 shrink-0 text-[#2563EB]"
+            className="size-4 shrink-0 text-accent"
             aria-hidden="true"
           />
           <h2 className="text-sm font-semibold text-slate-900">
@@ -675,7 +675,7 @@ export function LecturePlayer({
         <Button
           variant="outline"
           size="sm"
-          icon={<Upload className="h-3.5 w-3.5" />}
+          icon={<Upload className="size-3.5" />}
           onClick={handleOpenPicker}
         >
           Wczytaj własne wideo (.mp4)

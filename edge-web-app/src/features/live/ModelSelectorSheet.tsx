@@ -81,7 +81,7 @@ export function ModelSelectorSheet({
                 className={[
                   "flex min-h-14 cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 transition-colors",
                   selected
-                    ? "border-[#2563EB] bg-[#EFF6FF]"
+                    ? "border-accent bg-blue-50"
                     : "border-slate-200 bg-white hover:bg-slate-50",
                 ].join(" ")}
               >
@@ -96,21 +96,21 @@ export function ModelSelectorSheet({
                 <div className="flex min-w-0 items-center gap-3">
                   <span
                     className={[
-                      "flex h-5 w-5 shrink-0 items-center justify-center rounded-full border",
+                      "flex size-5 shrink-0 items-center justify-center rounded-full border",
                       selected
-                        ? "border-[#2563EB] bg-[#2563EB] text-white"
+                        ? "border-accent bg-accent text-white"
                         : "border-slate-300 bg-white",
                     ].join(" ")}
                     aria-hidden="true"
                   >
                     {selected ? (
-                      <Check className="h-3 w-3" strokeWidth={3} />
+                      <Check className="size-3" strokeWidth={3} />
                     ) : null}
                   </span>
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span
-                        className="h-2 w-2 shrink-0 rounded-full"
+                        className="size-2 shrink-0 rounded-full"
                         style={{ backgroundColor: theme.color }}
                         aria-hidden="true"
                       />
@@ -123,7 +123,7 @@ export function ModelSelectorSheet({
                         </Badge>
                       ) : null}
                     </div>
-                    <p className="tabular-nums mt-0.5 font-mono text-xs text-slate-500">
+                    <p className="mt-0.5 font-mono text-xs text-slate-500 tabular-nums">
                       {theme.sizeLabel} •{" "}
                       {theme.precision === "INT8" ? "A16W8" : "Pełna precyzja"}
                     </p>
@@ -143,7 +143,7 @@ export function ModelSelectorSheet({
         {/* Backend segmented switch */}
         <div>
           <p className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
-            <Cpu className="h-3.5 w-3.5" aria-hidden="true" />
+            <Cpu className="size-3.5" aria-hidden="true" />
             <span>Backend wykonawczy</span>
           </p>
           <div
@@ -158,7 +158,7 @@ export function ModelSelectorSheet({
               className={[
                 "h-10 cursor-pointer rounded-lg px-2 text-xs font-semibold transition-colors",
                 draftBackend === "wasm"
-                  ? "bg-white text-[#2563EB] shadow-xs"
+                  ? "text-accent bg-white shadow-xs"
                   : "text-slate-600 hover:text-slate-900",
               ].join(" ")}
             >
@@ -171,7 +171,7 @@ export function ModelSelectorSheet({
               className={[
                 "h-10 cursor-pointer rounded-lg px-2 text-xs font-semibold transition-colors",
                 draftBackend === "webgpu"
-                  ? "bg-white text-[#2563EB] shadow-xs"
+                  ? "text-accent bg-white shadow-xs"
                   : "text-slate-600 hover:text-slate-900",
               ].join(" ")}
             >
@@ -186,7 +186,7 @@ export function ModelSelectorSheet({
             type="checkbox"
             checked={draftWarmup}
             onChange={(event) => setDraftWarmup(event.target.checked)}
-            className="h-4 w-4 rounded border-slate-300 accent-[#2563EB]"
+            className="size-4 rounded border-slate-300 accent-accent"
           />
           <span className="text-xs font-medium text-slate-800">
             Rozgrzewka modelu przed pomiarem (10 iteracji)

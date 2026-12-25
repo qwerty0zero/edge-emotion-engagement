@@ -56,7 +56,7 @@ function EmotionBarsRows({
           >
             <span className="flex min-w-0 items-center gap-2">
               <span
-                className="h-2 w-2 shrink-0 rounded-full"
+                className="size-2 shrink-0 rounded-full"
                 style={{ backgroundColor: emotion.color }}
                 aria-hidden="true"
               />
@@ -126,14 +126,14 @@ export function EmotionBars({
         className={["overflow-hidden", className].filter(Boolean).join(" ")}
       >
         <details open className="group">
-          <summary className="flex cursor-pointer items-center justify-between gap-2 px-4 py-3 select-none focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#2563EB]">
+          <summary className="flex cursor-pointer items-center justify-between gap-2 px-4 py-3 select-none focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent">
             <h2 className="text-sm font-semibold text-slate-900">{heading}</h2>
             <ChevronDown
-              className="details-chevron h-4 w-4 shrink-0 text-slate-400"
+              className="details-chevron size-4 shrink-0 text-slate-400"
               aria-hidden="true"
             />
           </summary>
-          <div className="px-4 pb-3.5 pt-0.5">
+          <div className="px-4 pt-0.5 pb-3.5">
             <EmotionBarsRows probs={probs} dominantClassId={resolvedDominant} />
           </div>
         </details>

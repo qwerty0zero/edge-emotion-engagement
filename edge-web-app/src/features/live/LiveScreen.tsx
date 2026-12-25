@@ -145,9 +145,9 @@ export function LiveScreen({ pipeline, onNavigateTab }: LiveScreenProps) {
                 size="md"
                 icon={
                   isRunning ? (
-                    <Pause className="h-4 w-4" />
+                    <Pause className="size-4" />
                   ) : (
-                    <Play className="h-4 w-4" />
+                    <Play className="size-4" />
                   )
                 }
                 onClick={
@@ -160,9 +160,9 @@ export function LiveScreen({ pipeline, onNavigateTab }: LiveScreenProps) {
               <Button
                 variant="outline"
                 size="md"
-                icon={<Square className="h-3.5 w-3.5" />}
+                icon={<Square className="size-3.5" />}
                 onClick={pipeline.stopAndFinish}
-                className="shrink-0 whitespace-nowrap border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C] hover:border-[#FCA5A5] hover:bg-[#FEE2E2]"
+                className="shrink-0 border-red-200 bg-status-low-bg whitespace-nowrap text-red-700 hover:border-red-300 hover:bg-red-100"
               >
                 Zakończ i zobacz raport
               </Button>
@@ -172,7 +172,7 @@ export function LiveScreen({ pipeline, onNavigateTab }: LiveScreenProps) {
               variant="primary"
               size="md"
               disabled={isLoading}
-              icon={<Play className="h-4 w-4" />}
+              icon={<Play className="size-4" />}
               onClick={() => void pipeline.startSession()}
               className="shrink-0 whitespace-nowrap"
             >
@@ -184,21 +184,18 @@ export function LiveScreen({ pipeline, onNavigateTab }: LiveScreenProps) {
             className={[
               "tabular-nums inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg border px-3 font-mono text-sm font-semibold",
               isRunning
-                ? "border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]"
+                ? "bg-status-low-bg border-red-200 text-red-700"
                 : "border-slate-200 bg-slate-50 text-slate-600",
             ].join(" ")}
             aria-label="Czas trwania sesji"
           >
             {isRunning ? (
               <span
-                className="h-2 w-2 animate-pulse rounded-full bg-[#EF4444]"
+                className="size-2 animate-pulse rounded-full bg-status-low"
                 aria-hidden="true"
               />
             ) : (
-              <Clock
-                className="h-3.5 w-3.5 text-slate-400"
-                aria-hidden="true"
-              />
+              <Clock className="size-3.5 text-slate-400" aria-hidden="true" />
             )}
             <span>{timerFormatted}</span>
           </div>
@@ -246,7 +243,7 @@ export function LiveScreen({ pipeline, onNavigateTab }: LiveScreenProps) {
               className={[
                 "h-7.5 cursor-pointer rounded-md px-2.5 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50",
                 pipeline.backend === "wasm"
-                  ? "bg-white text-[#2563EB] shadow-xs"
+                  ? "text-accent bg-white shadow-xs"
                   : "text-slate-600 hover:text-slate-900",
               ].join(" ")}
             >
@@ -266,7 +263,7 @@ export function LiveScreen({ pipeline, onNavigateTab }: LiveScreenProps) {
               className={[
                 "h-7.5 cursor-pointer rounded-md px-2.5 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50",
                 pipeline.backend === "webgpu"
-                  ? "bg-white text-[#2563EB] shadow-xs"
+                  ? "text-accent bg-white shadow-xs"
                   : "text-slate-600 hover:text-slate-900",
               ].join(" ")}
             >
@@ -280,9 +277,9 @@ export function LiveScreen({ pipeline, onNavigateTab }: LiveScreenProps) {
               size="sm"
               icon={
                 lectureCollapsed ? (
-                  <PanelLeftOpen className="h-3.5 w-3.5" />
+                  <PanelLeftOpen className="size-3.5" />
                 ) : (
-                  <PanelLeftClose className="h-3.5 w-3.5" />
+                  <PanelLeftClose className="size-3.5" />
                 )
               }
               onClick={handleToggleLecture}
@@ -301,9 +298,9 @@ export function LiveScreen({ pipeline, onNavigateTab }: LiveScreenProps) {
             <Button
               variant="outline"
               size="sm"
-              icon={<Square className="h-3 w-3" />}
+              icon={<Square className="size-3" />}
               onClick={pipeline.stopAndFinish}
-              className="h-9 border-[#FECACA] bg-[#FEF2F2] px-3 text-xs font-semibold text-[#B91C1C]"
+              className="h-9 border-red-200 bg-status-low-bg px-3 text-xs font-semibold text-red-700"
             >
               Zakończ
             </Button>
@@ -312,7 +309,7 @@ export function LiveScreen({ pipeline, onNavigateTab }: LiveScreenProps) {
               variant="primary"
               size="sm"
               disabled={isLoading}
-              icon={<Play className="h-3.5 w-3.5" />}
+              icon={<Play className="size-3.5" />}
               onClick={() => void pipeline.startSession()}
               className="h-9 px-3 text-xs font-semibold"
             >
@@ -324,18 +321,18 @@ export function LiveScreen({ pipeline, onNavigateTab }: LiveScreenProps) {
             className={[
               "tabular-nums inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 font-mono text-xs font-semibold",
               isRunning
-                ? "border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]"
+                ? "bg-status-low-bg border-red-200 text-red-700"
                 : "border-slate-200 bg-slate-50 text-slate-600",
             ].join(" ")}
             aria-label="Czas trwania sesji"
           >
             {isRunning ? (
               <span
-                className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#EF4444]"
+                className="size-1.5 animate-pulse rounded-full bg-status-low"
                 aria-hidden="true"
               />
             ) : (
-              <Clock className="h-3 w-3 text-slate-400" aria-hidden="true" />
+              <Clock className="size-3 text-slate-400" aria-hidden="true" />
             )}
             <span>{timerFormatted}</span>
           </div>
@@ -345,10 +342,10 @@ export function LiveScreen({ pipeline, onNavigateTab }: LiveScreenProps) {
           type="button"
           onClick={() => setModelSheetOpen(true)}
           aria-label="Otwórz ustawienia modelu i backendu"
-          className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 active:bg-slate-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB]"
+          className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:bg-slate-200"
         >
           <SlidersHorizontal
-            className="h-3.5 w-3.5 text-slate-500"
+            className="size-3.5 text-slate-500"
             aria-hidden="true"
           />
           <span>{activeModelTheme.compactCode}</span>

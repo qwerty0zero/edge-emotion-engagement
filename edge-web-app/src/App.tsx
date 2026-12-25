@@ -110,7 +110,7 @@ export function App() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#F8FAFC] text-[#0F172A]">
+    <div className="flex min-h-screen flex-col bg-canvas text-text-primary">
       <AppHeader
         activeTab={activeTab}
         onTabChange={navigateToTab}
@@ -128,7 +128,7 @@ export function App() {
         </ViewTransition>
       ) : null}
 
-      <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-4 md:px-6 md:py-3.5">
+      <main className="mx-auto w-full max-w-[1440px] flex-1 p-4 md:px-6 md:py-3.5">
         <ViewTransition
           key={activeTab}
           enter={{

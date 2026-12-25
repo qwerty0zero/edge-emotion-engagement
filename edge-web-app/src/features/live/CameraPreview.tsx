@@ -105,9 +105,9 @@ export function CameraPreview({
           exit="vt-fade-scale"
         >
           {visualPhase === "idle" ? (
-            <div className="flex h-full w-full flex-col items-center justify-center px-5 py-6 text-center">
-              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#EFF6FF] text-[#2563EB]">
-                <Video className="h-6 w-6" aria-hidden="true" />
+            <div className="flex size-full flex-col items-center justify-center px-5 py-6 text-center">
+              <div className="flex size-12 items-center justify-center rounded-full bg-blue-50 text-accent">
+                <Video className="size-6" aria-hidden="true" />
               </div>
               <h3 className="mt-3 text-base font-semibold text-slate-900">
                 Wymagany dostęp do kamery
@@ -122,7 +122,7 @@ export function CameraPreview({
               <Button
                 variant="primary"
                 size="md"
-                icon={<Camera className="h-4 w-4" />}
+                icon={<Camera className="size-4" />}
                 onClick={onRequestCamera}
                 className="mt-4"
               >
@@ -134,7 +134,7 @@ export function CameraPreview({
               <button
                 type="button"
                 onClick={onGoToBenchmark}
-                className="mt-3 cursor-pointer text-xs font-medium text-[#2563EB] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB]"
+                className="mt-3 cursor-pointer text-xs font-medium text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 <span className="hidden md:inline">
                   Nie masz kamery? Przejdź do analizy pliku wideo →
@@ -143,8 +143,8 @@ export function CameraPreview({
               </button>
             </div>
           ) : visualPhase === "loading" ? (
-            <div className="flex h-full w-full flex-col items-center justify-center px-6 py-6 text-center">
-              <div className="h-10 w-10 animate-spin rounded-full border-3 border-[#BFDBFE] border-t-[#2563EB]" />
+            <div className="flex size-full flex-col items-center justify-center p-6 text-center">
+              <div className="size-10 animate-spin rounded-full border-3 border-blue-200 border-t-accent" />
               <p className="mt-4 text-sm font-semibold text-slate-900">
                 {warmupProgress && warmupProgress.total > 0
                   ? `Ładowanie i rozgrzewanie modelu (${warmupProgress.current}/${warmupProgress.total})...`
@@ -153,7 +153,7 @@ export function CameraPreview({
               {warmupProgress && warmupProgress.total > 0 ? (
                 <div className="mt-3 h-2 w-full max-w-xs overflow-hidden rounded-full bg-slate-200">
                   <div
-                    className="h-full rounded-full bg-[#2563EB] transition-[width] duration-150 ease-out"
+                    className="h-full rounded-full bg-accent transition-[width] duration-150 ease-out"
                     style={{ width: `${warmupPct}%` }}
                   />
                 </div>
@@ -163,9 +163,9 @@ export function CameraPreview({
               </p>
             </div>
           ) : visualPhase === "camera-error" ? (
-            <div className="flex h-full w-full flex-col items-center justify-center px-5 py-6 text-center">
-              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#FEF2F2] text-[#EF4444]">
-                <VideoOff className="h-6 w-6" aria-hidden="true" />
+            <div className="flex size-full flex-col items-center justify-center px-5 py-6 text-center">
+              <div className="flex size-12 items-center justify-center rounded-full bg-status-low-bg text-status-low">
+                <VideoOff className="size-6" aria-hidden="true" />
               </div>
               <h3 className="mt-3 text-base font-semibold text-slate-900">
                 Brak dostępu do kamery
@@ -177,7 +177,7 @@ export function CameraPreview({
               {cameraPermission === "denied" && cameraRetryCount > 1 ? (
                 <p
                   role="status"
-                  className="mt-2 inline-flex items-center rounded-full border border-[#FDE68A] bg-[#FFFBEB] px-2.5 py-0.5 text-[11px] font-medium text-[#B45309]"
+                  className="mt-2 inline-flex items-center rounded-full border border-amber-200 bg-status-medium-bg px-2.5 py-0.5 text-[11px] font-medium text-amber-700"
                 >
                   Próba #{cameraRetryCount} — dostęp nadal zablokowany w
                   ustawieniach przeglądarki
@@ -187,7 +187,7 @@ export function CameraPreview({
                 <Button
                   variant="primary"
                   size="sm"
-                  icon={<RotateCcw className="h-3.5 w-3.5" />}
+                  icon={<RotateCcw className="size-3.5" />}
                   onClick={onRequestCamera}
                 >
                   Spróbuj ponownie uzyskać dostęp
@@ -198,27 +198,27 @@ export function CameraPreview({
               </div>
             </div>
           ) : (
-            <div className="relative h-full w-full bg-slate-900">
+            <div className="relative size-full bg-slate-900">
               <video
                 ref={videoRef}
                 autoPlay
                 playsInline
                 muted
-                className="h-full w-full scale-x-[-1] object-cover"
+                className="size-full scale-x-[-1] object-cover"
               />
               <canvas
                 ref={canvasRef}
-                className="pointer-events-none absolute inset-0 h-full w-full scale-x-[-1] object-cover"
+                className="pointer-events-none absolute inset-0 size-full scale-x-[-1] object-cover"
               />
 
               {/* Top translucent telemetry & toggle pills */}
               <div className="pointer-events-none absolute inset-x-2.5 top-2.5 flex items-start justify-between gap-2">
-                <div className="tabular-nums inline-flex items-center gap-1.5 rounded-full bg-slate-900/70 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-sm">
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-slate-900/70 px-2.5 py-1 text-[11px] font-medium text-white tabular-nums backdrop-blur-sm">
                   <span
                     className={[
-                      "h-2 w-2 shrink-0 rounded-full",
+                      "size-2 shrink-0 rounded-full",
                       latestSample?.faceDetected
-                        ? "bg-[#10B981]"
+                        ? "bg-status-high"
                         : "bg-slate-400",
                     ].join(" ")}
                     aria-hidden="true"
@@ -240,10 +240,7 @@ export function CameraPreview({
                   aria-label={`Punkty twarzy: ${showLandmarks ? "włączone" : "wyłączone"}`}
                   className="pointer-events-auto inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-slate-900/70 px-2.5 text-[11px] font-medium text-white backdrop-blur-sm transition-colors hover:bg-slate-900/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                 >
-                  <ScanFace
-                    className="h-3.5 w-3.5 shrink-0"
-                    aria-hidden="true"
-                  />
+                  <ScanFace className="size-3.5 shrink-0" aria-hidden="true" />
                   <span className="hidden md:inline">
                     Punkty twarzy: {showLandmarks ? "WŁ" : "WYŁ"}
                   </span>
@@ -252,9 +249,9 @@ export function CameraPreview({
 
               {/* Bottom translucent emotion & LIVE pills */}
               <div className="pointer-events-none absolute inset-x-2.5 bottom-2.5 flex items-end justify-between gap-2">
-                <div className="tabular-nums inline-flex items-center gap-1.5 rounded-full bg-slate-900/70 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-sm">
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-slate-900/70 px-2.5 py-1 text-[11px] font-semibold text-white tabular-nums backdrop-blur-sm">
                   <span
-                    className="h-2 w-2 shrink-0 rounded-full"
+                    className="size-2 shrink-0 rounded-full"
                     style={{ backgroundColor: emotionDotColor }}
                     aria-hidden="true"
                   />
@@ -268,10 +265,10 @@ export function CameraPreview({
                 <div className="hidden items-center gap-1.5 rounded-full bg-slate-900/70 px-2.5 py-1 text-[11px] font-semibold tracking-wide text-white backdrop-blur-sm md:inline-flex">
                   <span
                     className={[
-                      "h-2 w-2 rounded-full",
+                      "size-2 rounded-full",
                       status === "running"
-                        ? "animate-pulse bg-[#EF4444]"
-                        : "bg-[#F59E0B]",
+                        ? "bg-status-low animate-pulse"
+                        : "bg-status-medium",
                     ].join(" ")}
                     aria-hidden="true"
                   />
