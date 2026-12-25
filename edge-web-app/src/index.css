@@ -1,1 +1,440 @@
 @import "tailwindcss";
+
+@theme {
+  --font-sans:
+    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
+    "Courier New", monospace;
+
+  --color-canvas: #f8fafc;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f1f5f9;
+  --color-border-subtle: #e2e8f0;
+  --color-text-primary: #0f172a;
+  --color-text-secondary: #475569;
+  --color-text-muted: #94a3b8;
+  --color-accent: #2563eb;
+
+  --color-status-high: #10b981;
+  --color-status-high-bg: #ecfdf5;
+  --color-status-medium: #f59e0b;
+  --color-status-medium-bg: #fffbeb;
+  --color-status-low: #ef4444;
+  --color-status-low-bg: #fef2f2;
+  --color-status-missing: #64748b;
+  --color-status-missing-bg: #f1f5f9;
+
+  --color-emotion-neutral: #64748b;
+  --color-emotion-happiness: #10b981;
+  --color-emotion-surprise: #0ea5e9;
+  --color-emotion-sadness: #6366f1;
+  --color-emotion-anger: #ef4444;
+  --color-emotion-fear: #a855f7;
+  --color-emotion-disgust: #84cc16;
+
+  --color-model-mobilenet-fp32: #2563eb;
+  --color-model-mobilenet-int8: #06b6d4;
+  --color-model-efficientnet-fp32: #7c3aed;
+  --color-model-efficientnet-int8: #ec4899;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-canvas);
+    color: var(--color-text-primary);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--color-canvas);
+    color: var(--color-text-primary);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+ * React 19.3 <ViewTransition> animations
+ * ========================================================================== */
+
+@keyframes vt-slide-out-left {
+  from {
+    opacity: 1;
+    translate: 0 0;
+  }
+  to {
+    opacity: 0;
+    translate: -16px 0;
+  }
+}
+
+@keyframes vt-slide-in-right {
+  from {
+    opacity: 0;
+    translate: 16px 0;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes vt-slide-out-right {
+  from {
+    opacity: 1;
+    translate: 0 0;
+  }
+  to {
+    opacity: 0;
+    translate: 16px 0;
+  }
+}
+
+@keyframes vt-slide-in-left {
+  from {
+    opacity: 0;
+    translate: -16px 0;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes vt-fade-scale-out {
+  from {
+    opacity: 1;
+    scale: 1;
+  }
+  to {
+    opacity: 0;
+    scale: 0.985;
+  }
+}
+
+@keyframes vt-fade-scale-in {
+  from {
+    opacity: 0;
+    scale: 0.985;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+::view-transition-old(.vt-tab-forward) {
+  animation: vt-slide-out-left 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+::view-transition-new(.vt-tab-forward) {
+  animation: vt-slide-in-right 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+::view-transition-old(.vt-tab-back) {
+  animation: vt-slide-out-right 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+::view-transition-new(.vt-tab-back) {
+  animation: vt-slide-in-left 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+::view-transition-old(.vt-fade-scale) {
+  animation: vt-fade-scale-out 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+::view-transition-new(.vt-fade-scale) {
+  animation: vt-fade-scale-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+::view-transition-group(.vt-pill) {
+  z-index: 10;
+  animation-duration: 240ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+::view-transition-old(.vt-pill) {
+  display: none;
+}
+
+::view-transition-new(.vt-pill) {
+  height: 100%;
+  width: 100%;
+  animation: none;
+}
+
+.vt-nav-label {
+  view-transition-class: vt-nav-label;
+}
+
+::view-transition-group(.vt-nav-label) {
+  z-index: 11;
+  animation-duration: 200ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+::view-transition-old(.vt-nav-label),
+::view-transition-new(.vt-nav-label) {
+  animation-duration: 160ms;
+  animation-timing-function: ease;
+}
+
+/* ==========================================================================
+ * Native <dialog> sheets: Drawer (left) & Bottom Sheet (enter + exit)
+ * ========================================================================== */
+
+dialog[data-sheet] {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  max-width: none;
+  max-height: none;
+  color: var(--color-text-primary);
+  opacity: 0;
+  transition:
+    translate 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 220ms ease,
+    display 260ms allow-discrete,
+    overlay 260ms allow-discrete;
+}
+
+dialog[data-sheet="drawer"] {
+  margin: 0;
+  inset: 0 auto 0 0;
+  height: 100dvh;
+  width: min(280px, 86vw);
+  translate: -100% 0;
+}
+
+dialog[data-sheet="bottom-sheet"] {
+  margin: 0;
+  inset: auto 0 0 0;
+  width: 100vw;
+  max-height: 85dvh;
+  translate: 0 100%;
+}
+
+dialog[data-sheet][open] {
+  translate: 0 0;
+  opacity: 1;
+}
+
+dialog[data-sheet="drawer"][open] {
+  @starting-style {
+    translate: -100% 0;
+    opacity: 0;
+  }
+}
+
+dialog[data-sheet="bottom-sheet"][open] {
+  @starting-style {
+    translate: 0 100%;
+    opacity: 0;
+  }
+}
+
+dialog[data-sheet]::backdrop {
+  background-color: rgb(15 23 42 / 0);
+  backdrop-filter: blur(0px);
+  opacity: 0;
+  transition:
+    opacity 220ms ease,
+    background-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    backdrop-filter 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    display 260ms allow-discrete,
+    overlay 260ms allow-discrete;
+}
+
+dialog[data-sheet][open]::backdrop {
+  background-color: rgb(15 23 42 / 0.42);
+  backdrop-filter: blur(2px);
+  opacity: 1;
+}
+
+@starting-style {
+  dialog[data-sheet][open]::backdrop {
+    background-color: rgb(15 23 42 / 0);
+    backdrop-filter: blur(0px);
+    opacity: 0;
+  }
+}
+
+/* ==========================================================================
+ * Customizable Native <select> (appearance: base-select)
+ * ========================================================================== */
+
+select.custom-select {
+  width: 100%;
+  min-width: 14rem;
+  border-radius: 0.5rem;
+  border: 1px solid #e2e8f0;
+  background-color: #ffffff;
+  color: #0f172a;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+select.custom-select:hover:not(:disabled) {
+  border-color: #cbd5e1;
+  background-color: #f8fafc;
+}
+
+select.custom-select:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+select.custom-select:disabled {
+  cursor: not-allowed;
+  background-color: #f1f5f9;
+  color: #94a3b8;
+}
+
+select.custom-select,
+select.custom-select::picker(select) {
+  appearance: base-select;
+}
+
+select.custom-select::picker-icon {
+  color: #64748b;
+  margin-left: auto;
+  transition: rotate 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+select.custom-select:open::picker-icon {
+  rotate: 180deg;
+}
+
+select.custom-select::picker(select) {
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  background-color: #ffffff;
+  padding: 0.375rem;
+  margin-top: 0.375rem;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: anchor-size(width);
+  max-width: calc(100vw - 2rem);
+  box-shadow:
+    0 10px 25px -5px rgb(15 23 42 / 0.1),
+    0 4px 10px -4px rgb(15 23 42 / 0.06);
+  opacity: 0;
+  translate: 0 -6px;
+  transition:
+    opacity 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    translate 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    display 180ms allow-discrete,
+    overlay 180ms allow-discrete;
+}
+
+select.custom-select:open::picker(select) {
+  display: flex;
+  opacity: 1;
+  translate: 0 0;
+}
+
+@starting-style {
+  select.custom-select:open::picker(select) {
+    opacity: 0;
+    translate: 0 -6px;
+  }
+}
+
+select.custom-select .custom-select-trigger {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  gap: 0.5rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: inherit;
+  padding: 0;
+}
+
+select.custom-select selectedcontent {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+select.custom-select option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.625rem;
+  color: #0f172a;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
+}
+
+select.custom-select option:hover {
+  background-color: #f1f5f9;
+}
+
+select.custom-select option:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: -2px;
+}
+
+select.custom-select option:checked {
+  background-color: #eff6ff;
+  color: #1d4ed8;
+  font-weight: 600;
+}
+
+select.custom-select option::checkmark {
+  color: #1d4ed8;
+  margin-left: auto;
+  order: 99;
+  font-weight: 600;
+}
+
+select.custom-select option:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* ==========================================================================
+ * Reduced motion support
+ * ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0.001ms !important;
+    animation-delay: 0ms !important;
+  }
+
+  dialog[data-sheet],
+  dialog[data-sheet]::backdrop,
+  select.custom-select,
+  select.custom-select::picker(select),
+  select.custom-select::picker-icon,
+  select.custom-select option {
+    transition: none !important;
+  }
+}
