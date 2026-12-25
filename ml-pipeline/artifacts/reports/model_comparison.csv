@@ -1,0 +1,4 @@
+model,params_m,fp32_size_mb,best_epoch,train_time_s,test_acc,test_macro_f1,test_weighted_f1,test_macro_precision,test_macro_recall
+mobilenetv3_small_100,1.525,5.86,25,210.45,0.8445,0.7675,0.8432,0.7777,0.7598
+efficientnet_b0,4.017,15.48,27,410.18,0.8269,0.7305,0.8245,0.7461,0.7194
+resnet18,11.18,42.69,24,290.66,0.8341,0.7589,0.8339,0.7654,0.7533

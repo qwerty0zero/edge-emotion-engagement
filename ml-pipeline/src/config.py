@@ -35,7 +35,30 @@ class DataConfig:
     pin_memory: bool
 
 
+@dataclass(frozen=True)
+class TrainConfig:
+    epochs: int
+    batch_size: int
+    lr: float
+    weight_decay: float
+    label_smoothing: float
+    drop_rate: float
+    warmup_epochs: int
+    patience: int
+    weight_mode: str
+
+
 SEED: Final[int] = 42
+
+MODEL_NAMES: Final[tuple[str, ...]] = (
+    "mobilenetv3_small_100",
+    "efficientnet_b0",
+    "resnet18",
+)
+EDGE_CANDIDATE_MODELS: Final[tuple[str, ...]] = (
+    "mobilenetv3_small_100",
+    "efficientnet_b0",
+)
 
 IMAGE_SIZE: Final[int] = 224
 IMAGENET_MEAN: Final[tuple[float, float, float]] = (0.485, 0.456, 0.406)
@@ -76,4 +99,16 @@ DATA: Final[DataConfig] = DataConfig(
     batch_size=64,
     num_workers=2,
     pin_memory=True,
+)
+
+TRAIN: Final[TrainConfig] = TrainConfig(
+    epochs=30,
+    batch_size=64,
+    lr=3e-4,
+    weight_decay=1e-2,
+    label_smoothing=0.05,
+    drop_rate=0.2,
+    warmup_epochs=2,
+    patience=8,
+    weight_mode="sqrt",
 )
