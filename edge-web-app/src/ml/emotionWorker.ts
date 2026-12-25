@@ -1,6 +1,6 @@
 /// <reference lib="webworker" />
 
-import * as ort from "onnxruntime-web/webgpu";
+import type { InferenceSession } from "onnxruntime-web/wasm";
 
 import type {
   BackendProvider,
@@ -10,17 +10,56 @@ import type {
   WorkerResponse,
 } from "./types";
 
-ort.env.wasm.wasmPaths = "/ort/";
-ort.env.wasm.proxy = false;
+type OrtModule = typeof import("onnxruntime-web/wasm");
 
 const resolveNumThreads = (): number => {
   if (!self.crossOriginIsolated) return 1;
   return Math.min(4, self.navigator.hardwareConcurrency || 2);
 };
 
-ort.env.wasm.numThreads = resolveNumThreads();
+const configureOrtEnv = (ort: OrtModule): void => {
+  ort.env.wasm.wasmPaths = "/ort/";
+  ort.env.wasm.proxy = false;
+  ort.env.wasm.numThreads = resolveNumThreads();
+};
 
-let currentSession: ort.InferenceSession | null = null;
+const isWebGpuSupported = (): boolean =>
+  typeof navigator !== "undefined" &&
+  "gpu" in navigator &&
+  Boolean(navigator.gpu);
+
+const isJspiSupported = (): boolean =>
+  typeof WebAssembly !== "undefined" && "Suspending" in WebAssembly;
+
+let wasmOrtPromise: Promise<OrtModule> | null = null;
+let jspiOrtPromise: Promise<OrtModule> | null = null;
+
+const getWasmOrt = async (): Promise<OrtModule> => {
+  if (wasmOrtPromise === null) {
+    wasmOrtPromise = import("onnxruntime-web/wasm").then((module) => {
+      configureOrtEnv(module);
+      return module;
+    });
+  }
+  const ort = await wasmOrtPromise;
+  configureOrtEnv(ort);
+  return ort;
+};
+
+const getJspiOrt = async (): Promise<OrtModule> => {
+  if (jspiOrtPromise === null) {
+    jspiOrtPromise = import("onnxruntime-web/jspi").then((module) => {
+      configureOrtEnv(module);
+      return module;
+    });
+  }
+  const ort = await jspiOrtPromise;
+  configureOrtEnv(ort);
+  return ort;
+};
+
+let currentOrt: OrtModule | null = null;
+let currentSession: InferenceSession | null = null;
 let currentMeta: ModelMeta | null = null;
 let activeBackend: BackendProvider = "wasm";
 
@@ -105,7 +144,8 @@ const softmax = (logits: Float32Array): number[] => {
 };
 
 const runWarmup = async (
-  session: ort.InferenceSession,
+  ort: OrtModule,
+  session: InferenceSession,
   imageSize: number,
   warmupIterations: number,
   requestId: number,
@@ -124,7 +164,7 @@ const runWarmup = async (
   const warmupStart = performance.now();
   try {
     for (let i = 1; i <= warmupIterations; i += 1) {
-      let outputs: ort.InferenceSession.OnnxValueMapType | null = null;
+      let outputs: InferenceSession.OnnxValueMapType | null = null;
       try {
         outputs = await session.run({ input: dummyTensor });
       } finally {
@@ -157,6 +197,7 @@ const loadModel = async (
 ): Promise<Extract<WorkerResponse, { type: "loaded" }>["result"]> => {
   const loadStart = performance.now();
   await releaseCurrentSession();
+  currentOrt = null;
 
   const modelUrl = `/models/${modelFile}`;
   const response = await fetch(modelUrl);
@@ -167,31 +208,55 @@ const loadModel = async (
 
   let actualBackend: BackendProvider = requestedBackend;
   let fallbackReason: string | null = null;
-  let session: ort.InferenceSession;
+  let activeOrt: OrtModule;
+  let session: InferenceSession;
 
   if (requestedBackend === "webgpu") {
-    try {
-      session = await ort.InferenceSession.create(modelBytes, {
-        executionProviders: ["webgpu"],
-        graphOptimizationLevel: "all",
-      });
-    } catch (webgpuError: unknown) {
-      const reason =
-        webgpuError instanceof Error
-          ? webgpuError.message
-          : String(webgpuError);
-      fallbackReason = reason;
-      console.warn(
-        `[emotionWorker] WebGPU failed for ${modelId}, falling back to WASM: ${reason}`,
-      );
+    if (!isWebGpuSupported()) {
+      fallbackReason =
+        "WebGPU niedostępne w tej przeglądarce — przełączono na backend WASM SIMD.";
       actualBackend = "wasm";
-      session = await ort.InferenceSession.create(modelBytes, {
+      activeOrt = await getWasmOrt();
+      session = await activeOrt.InferenceSession.create(modelBytes, {
         executionProviders: ["wasm"],
         graphOptimizationLevel: "all",
       });
+    } else if (!isJspiSupported()) {
+      fallbackReason =
+        "Brak obsługi WebAssembly JSPI w tej przeglądarce — przełączono na backend WASM SIMD.";
+      actualBackend = "wasm";
+      activeOrt = await getWasmOrt();
+      session = await activeOrt.InferenceSession.create(modelBytes, {
+        executionProviders: ["wasm"],
+        graphOptimizationLevel: "all",
+      });
+    } else {
+      try {
+        activeOrt = await getJspiOrt();
+        session = await activeOrt.InferenceSession.create(modelBytes, {
+          executionProviders: ["webgpu"],
+          graphOptimizationLevel: "all",
+        });
+      } catch (webgpuError: unknown) {
+        const reason =
+          webgpuError instanceof Error
+            ? webgpuError.message
+            : String(webgpuError);
+        fallbackReason = `Błąd inicjalizacji WebGPU (${reason}) — przełączono na backend WASM SIMD.`;
+        console.warn(
+          `[emotionWorker] WebGPU failed for ${modelId}, falling back to WASM: ${reason}`,
+        );
+        actualBackend = "wasm";
+        activeOrt = await getWasmOrt();
+        session = await activeOrt.InferenceSession.create(modelBytes, {
+          executionProviders: ["wasm"],
+          graphOptimizationLevel: "all",
+        });
+      }
     }
   } else {
-    session = await ort.InferenceSession.create(modelBytes, {
+    activeOrt = await getWasmOrt();
+    session = await activeOrt.InferenceSession.create(modelBytes, {
       executionProviders: ["wasm"],
       graphOptimizationLevel: "all",
     });
@@ -200,12 +265,14 @@ const loadModel = async (
   const loadTimeMs = performance.now() - loadStart;
   const safeWarmupIterations = Math.max(0, Math.floor(warmupIterations));
   const warmupMs = await runWarmup(
+    activeOrt,
     session,
     meta.image_size,
     safeWarmupIterations,
     requestId,
   );
 
+  currentOrt = activeOrt;
   currentSession = session;
   currentMeta = meta;
   activeBackend = actualBackend;
@@ -229,7 +296,7 @@ const runInference = async (
   width: number,
   height: number,
 ): Promise<Extract<WorkerResponse, { type: "prediction" }>["result"]> => {
-  if (currentSession === null || currentMeta === null) {
+  if (currentOrt === null || currentSession === null || currentMeta === null) {
     throw new Error("Model session is not loaded");
   }
 
@@ -243,14 +310,14 @@ const runInference = async (
   );
   const preprocessMs = performance.now() - prepStart;
 
-  const inputTensor = new ort.Tensor("float32", inputData, [
+  const inputTensor = new currentOrt.Tensor("float32", inputData, [
     1,
     3,
     height,
     width,
   ]);
 
-  let outputs: ort.InferenceSession.OnnxValueMapType | null = null;
+  let outputs: InferenceSession.OnnxValueMapType | null = null;
   let inferenceMs = 0;
   let probs: number[];
 
@@ -339,6 +406,7 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>): Promise<void> => {
     }
     if (msg.type === "release") {
       await releaseCurrentSession();
+      currentOrt = null;
       currentMeta = null;
       postResponse({ type: "released", requestId: msg.requestId });
     }
