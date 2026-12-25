@@ -18,6 +18,7 @@ export interface ComparisonChartsProps {
 export function ComparisonCharts({ results }: ComparisonChartsProps) {
   if (results.length === 0) return null;
 
+  const isDense = results.length > 4;
   const first = results[0]!;
   const backendSummary = formatBackendDisplay(
     first.actualBackend,
@@ -37,6 +38,38 @@ export function ComparisonCharts({ results }: ComparisonChartsProps) {
   );
   const maxSizeMb = Math.max(1, ...results.map((item) => item.sizeMb));
   const maxLoadMs = Math.max(1, ...results.map((item) => item.loadMs));
+
+  const barWidthClass = isDense ? "w-4 xl:w-4.5" : "w-6";
+  const groupGapClass = isDense ? "gap-1.5" : "gap-3";
+  const pairGapClass = isDense ? "gap-1" : "gap-1.5";
+  const valueTextClass = isDense ? "text-[9.5px]" : "text-[10px]";
+
+  const renderXAxisLabel = (item: BenchmarkRunResult) => {
+    const shortLabel = BENCHMARK_SHORT_LABEL[item.modelId];
+    if (!isDense) {
+      return (
+        <span
+          key={`lbl-${item.modelId}`}
+          className="flex-1 truncate text-center text-[11px] font-medium text-slate-600"
+        >
+          {shortLabel}
+        </span>
+      );
+    }
+    const archShort =
+      item.architecture === "mobilenetv3_small_100" ? "MV3" : "EffNet";
+    return (
+      <span
+        key={`lbl-${item.modelId}`}
+        className="min-w-0 flex-1 text-center text-[10px] leading-tight font-medium text-slate-600"
+      >
+        <span className="block">{archShort}</span>
+        <span className="block text-[9.5px] font-semibold text-slate-500">
+          {MODEL_THEME[item.modelId].precision}
+        </span>
+      </span>
+    );
+  };
 
   return (
     <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
@@ -79,7 +112,12 @@ export function ComparisonCharts({ results }: ComparisonChartsProps) {
 
         {/* Desktop grouped vertical bars */}
         <div className="mt-5 hidden md:block">
-          <div className="flex h-36 items-end justify-around gap-3 border-b border-slate-200 px-1">
+          <div
+            className={[
+              "flex h-36 items-end justify-around border-b border-slate-200 px-1",
+              groupGapClass,
+            ].join(" ")}
+          >
             {results.map((item) => {
               const theme = MODEL_THEME[item.modelId];
               const meanPct = Math.max(
@@ -94,14 +132,25 @@ export function ComparisonCharts({ results }: ComparisonChartsProps) {
               return (
                 <div
                   key={item.modelId}
-                  className="flex h-full min-w-0 flex-1 items-end justify-center gap-1.5"
+                  className={[
+                    "flex h-full min-w-0 flex-1 items-end justify-center",
+                    pairGapClass,
+                  ].join(" ")}
                 >
                   <div className="flex h-full flex-col items-center justify-end gap-1">
-                    <span className="font-mono text-[10px] font-semibold text-slate-700 tabular-nums">
+                    <span
+                      className={[
+                        "font-mono font-semibold whitespace-nowrap text-slate-700 tabular-nums",
+                        valueTextClass,
+                      ].join(" ")}
+                    >
                       {formatPlDecimal(item.meanInferenceMs, 1)}
                     </span>
                     <div
-                      className="w-6 rounded-t-md transition-[height] duration-300"
+                      className={[
+                        "rounded-t-md transition-[height] duration-300",
+                        barWidthClass,
+                      ].join(" ")}
                       style={{
                         height: `${meanPct}%`,
                         backgroundColor: theme.color,
@@ -110,11 +159,19 @@ export function ComparisonCharts({ results }: ComparisonChartsProps) {
                     />
                   </div>
                   <div className="flex h-full flex-col items-center justify-end gap-1">
-                    <span className="font-mono text-[10px] font-medium text-slate-500 tabular-nums">
+                    <span
+                      className={[
+                        "font-mono font-medium whitespace-nowrap text-slate-500 tabular-nums",
+                        valueTextClass,
+                      ].join(" ")}
+                    >
                       {formatPlDecimal(item.p95InferenceMs, 1)}
                     </span>
                     <div
-                      className="w-6 rounded-t-md opacity-40 transition-[height] duration-300"
+                      className={[
+                        "rounded-t-md opacity-40 transition-[height] duration-300",
+                        barWidthClass,
+                      ].join(" ")}
                       style={{
                         height: `${p95Pct}%`,
                         backgroundColor: theme.color,
@@ -126,15 +183,13 @@ export function ComparisonCharts({ results }: ComparisonChartsProps) {
               );
             })}
           </div>
-          <div className="mt-2 flex items-center justify-around gap-3 px-1">
-            {results.map((item) => (
-              <span
-                key={`lbl-${item.modelId}`}
-                className="flex-1 truncate text-center text-[11px] font-medium text-slate-600"
-              >
-                {BENCHMARK_SHORT_LABEL[item.modelId]}
-              </span>
-            ))}
+          <div
+            className={[
+              "mt-2 flex items-start justify-around px-1",
+              groupGapClass,
+            ].join(" ")}
+          >
+            {results.map(renderXAxisLabel)}
           </div>
         </div>
 
@@ -208,8 +263,14 @@ export function ComparisonCharts({ results }: ComparisonChartsProps) {
           <span className="text-slate-400">Skala: MiB (lewa) • ms (prawa)</span>
         </div>
 
-        <div className="mt-5">
-          <div className="flex h-36 items-end justify-around gap-3 border-b border-slate-200 px-1">
+        {/* Desktop grouped vertical bars */}
+        <div className="mt-5 hidden md:block">
+          <div
+            className={[
+              "flex h-36 items-end justify-around border-b border-slate-200 px-1",
+              groupGapClass,
+            ].join(" ")}
+          >
             {results.map((item) => {
               const theme = MODEL_THEME[item.modelId];
               const sizePct = Math.max(
@@ -224,14 +285,25 @@ export function ComparisonCharts({ results }: ComparisonChartsProps) {
               return (
                 <div
                   key={`sz-${item.modelId}`}
-                  className="flex h-full min-w-0 flex-1 items-end justify-center gap-1.5"
+                  className={[
+                    "flex h-full min-w-0 flex-1 items-end justify-center",
+                    pairGapClass,
+                  ].join(" ")}
                 >
                   <div className="flex h-full flex-col items-center justify-end gap-1">
-                    <span className="font-mono text-[10px] font-semibold text-slate-700 tabular-nums">
-                      {formatPlDecimal(item.sizeMb, 2)}
+                    <span
+                      className={[
+                        "font-mono font-semibold whitespace-nowrap text-slate-700 tabular-nums",
+                        valueTextClass,
+                      ].join(" ")}
+                    >
+                      {formatPlDecimal(item.sizeMb, isDense ? 1 : 2)}
                     </span>
                     <div
-                      className="w-6 rounded-t-md transition-[height] duration-300"
+                      className={[
+                        "rounded-t-md transition-[height] duration-300",
+                        barWidthClass,
+                      ].join(" ")}
                       style={{
                         height: `${sizePct}%`,
                         backgroundColor: theme.color,
@@ -240,11 +312,21 @@ export function ComparisonCharts({ results }: ComparisonChartsProps) {
                     />
                   </div>
                   <div className="flex h-full flex-col items-center justify-end gap-1">
-                    <span className="font-mono text-[10px] font-medium whitespace-nowrap text-slate-500 tabular-nums">
-                      {Math.round(item.loadMs)} ms
+                    <span
+                      className={[
+                        "font-mono font-medium whitespace-nowrap text-slate-500 tabular-nums",
+                        valueTextClass,
+                      ].join(" ")}
+                    >
+                      {isDense
+                        ? Math.round(item.loadMs)
+                        : `${Math.round(item.loadMs)} ms`}
                     </span>
                     <div
-                      className="w-6 rounded-t-md bg-slate-300 transition-[height] duration-300"
+                      className={[
+                        "rounded-t-md bg-slate-300 transition-[height] duration-300",
+                        barWidthClass,
+                      ].join(" ")}
                       style={{ height: `${loadPct}%` }}
                       title={`${BENCHMARK_SHORT_LABEL[item.modelId]} — ładowanie: ${Math.round(item.loadMs)} ms`}
                     />
@@ -253,17 +335,65 @@ export function ComparisonCharts({ results }: ComparisonChartsProps) {
               );
             })}
           </div>
-          <div className="mt-2 flex items-center justify-around gap-3 px-1">
-            {results.map((item) => (
-              <span
-                key={`sz-lbl-${item.modelId}`}
-                className="flex-1 truncate text-center text-[11px] font-medium text-slate-600"
-              >
-                {BENCHMARK_SHORT_LABEL[item.modelId]}
-              </span>
-            ))}
+          <div
+            className={[
+              "mt-2 flex items-start justify-around px-1",
+              groupGapClass,
+            ].join(" ")}
+          >
+            {results.map(renderXAxisLabel)}
           </div>
         </div>
+
+        {/* Mobile horizontal bars */}
+        <ul className="mt-3 space-y-2.5 md:hidden">
+          {results.map((item) => {
+            const theme = MODEL_THEME[item.modelId];
+            const sizeWidthPct = Math.max(
+              6,
+              Math.min(100, (item.sizeMb / maxSizeMb) * 100),
+            );
+            const loadWidthPct = Math.max(
+              6,
+              Math.min(100, (item.loadMs / maxLoadMs) * 100),
+            );
+            return (
+              <li
+                key={`mob-sz-${item.modelId}`}
+                className="grid grid-cols-[5.25rem_minmax(0,1fr)_4.5rem] items-center gap-2.5"
+              >
+                <span className="truncate text-xs font-medium text-slate-700">
+                  {BENCHMARK_SHORT_LABEL[item.modelId]}
+                </span>
+                <div className="space-y-1">
+                  <div className="h-2 overflow-hidden rounded-full bg-slate-100">
+                    <div
+                      className="h-full rounded-full transition-[width] duration-300"
+                      style={{
+                        width: `${sizeWidthPct}%`,
+                        backgroundColor: theme.color,
+                      }}
+                    />
+                  </div>
+                  <div className="h-2 overflow-hidden rounded-full bg-slate-100">
+                    <div
+                      className="h-full rounded-full bg-slate-300 transition-[width] duration-300"
+                      style={{ width: `${loadWidthPct}%` }}
+                    />
+                  </div>
+                </div>
+                <span className="text-right font-mono text-[10px] leading-tight text-slate-700 tabular-nums">
+                  <strong className="block font-semibold text-slate-900">
+                    {formatPlDecimal(item.sizeMb, 2)} MiB
+                  </strong>
+                  <span className="text-slate-500">
+                    {Math.round(item.loadMs)} ms
+                  </span>
+                </span>
+              </li>
+            );
+          })}
+        </ul>
       </Card>
     </div>
   );

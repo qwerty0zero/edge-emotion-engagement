@@ -1,7 +1,7 @@
 import type { HTMLAttributes, ReactNode } from "react";
 
 import { ENGAGEMENT_STATUS_THEME } from "../../constants/theme";
-import type { EngagementStatus } from "../../ml";
+import type { EngagementStatus, ModelPrecision } from "../../ml";
 
 export type BadgeVariant =
   | "high"
@@ -10,6 +10,7 @@ export type BadgeVariant =
   | "missing"
   | "privacy"
   | "fp32"
+  | "fp16"
   | "int8"
   | "recording"
   | "warning"
@@ -33,6 +34,7 @@ const VARIANT_CLASSES: Readonly<Record<BadgeVariant, string>> = {
   missing: ENGAGEMENT_STATUS_THEME["Brak twarzy"].badgeClass,
   privacy: "bg-status-high-bg text-emerald-700 border-emerald-200",
   fp32: "bg-blue-50 text-blue-700 border-blue-200",
+  fp16: "bg-violet-50 text-violet-700 border-violet-200",
   int8: "bg-cyan-50 text-cyan-700 border-cyan-200",
   recording: "bg-status-low-bg text-red-700 border-red-200",
   warning: "bg-status-medium-bg text-amber-700 border-amber-200",
@@ -47,6 +49,7 @@ const DOT_CLASSES: Readonly<Record<BadgeVariant, string>> = {
   missing: ENGAGEMENT_STATUS_THEME["Brak twarzy"].dotClass,
   privacy: "bg-status-high",
   fp32: "bg-accent",
+  fp16: "bg-violet-500",
   int8: "bg-cyan-500",
   recording: "bg-status-low",
   warning: "bg-status-medium",
@@ -69,6 +72,19 @@ const STATUS_TO_VARIANT: Readonly<Record<EngagementStatus, BadgeVariant>> = {
 export const engagementStatusToBadgeVariant = (
   status: EngagementStatus,
 ): BadgeVariant => STATUS_TO_VARIANT[status];
+
+export const precisionToBadgeVariant = (
+  precision: ModelPrecision | "FP32" | "FP16" | "INT8",
+): "fp32" | "fp16" | "int8" => {
+  switch (precision.toLowerCase()) {
+    case "fp32":
+      return "fp32";
+    case "fp16":
+      return "fp16";
+    default:
+      return "int8";
+  }
+};
 
 export function Badge({
   variant = "neutral",

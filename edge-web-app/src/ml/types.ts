@@ -1,12 +1,14 @@
 export type ModelId =
   | "mobilenetv3_small_100_fp32"
+  | "mobilenetv3_small_100_fp16"
   | "mobilenetv3_small_100_int8"
   | "efficientnet_b0_fp32"
+  | "efficientnet_b0_fp16"
   | "efficientnet_b0_int8";
 
 export type ModelArchitecture = "mobilenetv3_small_100" | "efficientnet_b0";
 
-export type ModelPrecision = "fp32" | "int8";
+export type ModelPrecision = "fp32" | "fp16" | "int8";
 
 export type BackendProvider = "wasm" | "webgpu";
 

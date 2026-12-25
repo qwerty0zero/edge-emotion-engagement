@@ -303,9 +303,7 @@ export function MultiModelTimeline({
                     stroke={isVisible ? theme.color : "#94A3B8"}
                     strokeWidth="2.5"
                     strokeLinecap="round"
-                    strokeDasharray={
-                      theme.lineStyle === "dashed" ? "3 2.5" : undefined
-                    }
+                    strokeDasharray={theme.strokeDasharray}
                   />
                 </svg>
                 <span>{BENCHMARK_SHORT_LABEL[item.modelId]}</span>
@@ -580,9 +578,7 @@ export function MultiModelTimeline({
                   stroke={isVisible ? theme.color : "#94A3B8"}
                   strokeWidth="2.5"
                   strokeLinecap="round"
-                  strokeDasharray={
-                    theme.lineStyle === "dashed" ? "4 2.5" : undefined
-                  }
+                  strokeDasharray={theme.strokeDasharray}
                 />
               </svg>
               <span className="truncate">

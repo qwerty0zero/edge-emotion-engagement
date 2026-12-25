@@ -118,6 +118,10 @@ const MODEL_REPORT_META: Readonly<
     fullName: "MobileNetV3-Small FP32",
     compactName: "MV3-Small FP32",
   },
+  mobilenetv3_small_100_fp16: {
+    fullName: "MobileNetV3-Small FP16",
+    compactName: "MV3-Small FP16",
+  },
   mobilenetv3_small_100_int8: {
     fullName: "MobileNetV3-Small INT8 A16W8",
     compactName: "MV3-Small INT8",
@@ -125,6 +129,10 @@ const MODEL_REPORT_META: Readonly<
   efficientnet_b0_fp32: {
     fullName: "EfficientNet-B0 FP32",
     compactName: "EN-B0 FP32",
+  },
+  efficientnet_b0_fp16: {
+    fullName: "EfficientNet-B0 FP16",
+    compactName: "EN-B0 FP16",
   },
   efficientnet_b0_int8: {
     fullName: "EfficientNet-B0 INT8 A16W8",

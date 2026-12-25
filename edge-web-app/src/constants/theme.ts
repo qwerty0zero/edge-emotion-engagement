@@ -39,13 +39,14 @@ export interface EmotionTheme {
 
 export interface ModelTheme {
   readonly id: ModelId;
+  readonly baselineId: ModelId;
   readonly label: string;
   readonly shortLabel: string;
   readonly compactCode: string;
   readonly sizeLabel: string;
-  readonly precision: "FP32" | "INT8";
+  readonly precision: "FP32" | "FP16" | "INT8";
   readonly color: string;
-  readonly lineStyle: "solid" | "dashed";
+  readonly lineStyle: "solid" | "dotted" | "dashed";
   readonly strokeDasharray: string | undefined;
 }
 
@@ -136,6 +137,7 @@ export const EMOTION_COLOR_BY_PL: Readonly<Record<string, string>> = {
 export const MODEL_THEME: Readonly<Record<ModelId, ModelTheme>> = {
   mobilenetv3_small_100_fp32: {
     id: "mobilenetv3_small_100_fp32",
+    baselineId: "mobilenetv3_small_100_fp32",
     label: "MobileNetV3-Small (FP32)",
     shortLabel: "MobileNetV3-Small FP32",
     compactCode: "MV3 FP32",
@@ -145,8 +147,21 @@ export const MODEL_THEME: Readonly<Record<ModelId, ModelTheme>> = {
     lineStyle: "solid",
     strokeDasharray: undefined,
   },
+  mobilenetv3_small_100_fp16: {
+    id: "mobilenetv3_small_100_fp16",
+    baselineId: "mobilenetv3_small_100_fp32",
+    label: "MobileNetV3-Small (FP16)",
+    shortLabel: "MobileNetV3-Small FP16",
+    compactCode: "MV3 FP16",
+    sizeLabel: "3,18 MiB",
+    precision: "FP16",
+    color: "#0D9488",
+    lineStyle: "dotted",
+    strokeDasharray: "2.5 3",
+  },
   mobilenetv3_small_100_int8: {
     id: "mobilenetv3_small_100_int8",
+    baselineId: "mobilenetv3_small_100_fp32",
     label: "MobileNetV3-Small (INT8)",
     shortLabel: "MobileNetV3-Small INT8",
     compactCode: "MV3 INT8",
@@ -158,6 +173,7 @@ export const MODEL_THEME: Readonly<Record<ModelId, ModelTheme>> = {
   },
   efficientnet_b0_fp32: {
     id: "efficientnet_b0_fp32",
+    baselineId: "efficientnet_b0_fp32",
     label: "EfficientNet-B0 (FP32)",
     shortLabel: "EfficientNet-B0 FP32",
     compactCode: "EN0 FP32",
@@ -167,8 +183,21 @@ export const MODEL_THEME: Readonly<Record<ModelId, ModelTheme>> = {
     lineStyle: "solid",
     strokeDasharray: undefined,
   },
+  efficientnet_b0_fp16: {
+    id: "efficientnet_b0_fp16",
+    baselineId: "efficientnet_b0_fp32",
+    label: "EfficientNet-B0 (FP16)",
+    shortLabel: "EfficientNet-B0 FP16",
+    compactCode: "EN0 FP16",
+    sizeLabel: "8,17 MiB",
+    precision: "FP16",
+    color: "#EA580C",
+    lineStyle: "dotted",
+    strokeDasharray: "2.5 3",
+  },
   efficientnet_b0_int8: {
     id: "efficientnet_b0_int8",
+    baselineId: "efficientnet_b0_fp32",
     label: "EfficientNet-B0 (INT8)",
     shortLabel: "EfficientNet-B0 INT8",
     compactCode: "EN0 INT8",
@@ -182,7 +211,9 @@ export const MODEL_THEME: Readonly<Record<ModelId, ModelTheme>> = {
 
 export const MODEL_ORDER: readonly ModelId[] = [
   "mobilenetv3_small_100_fp32",
+  "mobilenetv3_small_100_fp16",
   "mobilenetv3_small_100_int8",
   "efficientnet_b0_fp32",
+  "efficientnet_b0_fp16",
   "efficientnet_b0_int8",
 ];

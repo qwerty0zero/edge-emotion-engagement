@@ -270,6 +270,18 @@ export function LiveScreen({ pipeline, onNavigateTab }: LiveScreenProps) {
         </div>
       </div>
 
+      {/* Desktop WebGPU + INT8 hint */}
+      {pipeline.backend === "webgpu" &&
+      activeModelTheme.precision === "INT8" ? (
+        <p
+          role="note"
+          className="hidden rounded-lg border border-amber-200 bg-status-medium-bg px-3.5 py-2 text-xs text-amber-900 md:block"
+        >
+          Wskazówka: dla WebGPU lepiej sprawdzają się modele FP16/FP32 —
+          warianty INT8 działają szybciej na WASM SIMD.
+        </p>
+      ) : null}
+
       {/* Mobile sticky control bar */}
       <div className="sticky top-14 z-20 -mx-4 flex items-center justify-between gap-2 border-b border-slate-200 bg-white/95 px-3 py-2 backdrop-blur-sm md:hidden">
         <div className="flex min-w-0 items-center gap-2">

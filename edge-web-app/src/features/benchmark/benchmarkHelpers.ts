@@ -10,22 +10,28 @@ export const DEFAULT_BENCHMARK_MODEL_ID: ModelId = "mobilenetv3_small_100_int8";
 
 export const MODEL_SIZE_MIB: Readonly<Record<ModelId, number>> = {
   mobilenetv3_small_100_fp32: 6.08,
+  mobilenetv3_small_100_fp16: 3.18,
   mobilenetv3_small_100_int8: 1.7,
   efficientnet_b0_fp32: 15.79,
+  efficientnet_b0_fp16: 8.17,
   efficientnet_b0_int8: 4.91,
 };
 
 export const BENCHMARK_SHORT_LABEL: Readonly<Record<ModelId, string>> = {
   mobilenetv3_small_100_fp32: "MV3 FP32",
+  mobilenetv3_small_100_fp16: "MV3 FP16",
   mobilenetv3_small_100_int8: "MV3 INT8",
   efficientnet_b0_fp32: "EffNet FP32",
+  efficientnet_b0_fp16: "EffNet FP16",
   efficientnet_b0_int8: "EffNet INT8",
 };
 
 export const MODEL_ARCH_NAME: Readonly<Record<ModelId, string>> = {
   mobilenetv3_small_100_fp32: "MobileNetV3-Small",
+  mobilenetv3_small_100_fp16: "MobileNetV3-Small",
   mobilenetv3_small_100_int8: "MobileNetV3-Small",
   efficientnet_b0_fp32: "EfficientNet-B0",
+  efficientnet_b0_fp16: "EfficientNet-B0",
   efficientnet_b0_int8: "EfficientNet-B0",
 };
 
@@ -126,6 +132,23 @@ export const computeQuantizationCompressionRatio = (
       return {
         ratio,
         labelPl: `INT8: ${formatPlDecimal(ratio, 1)}× mniejszy`,
+        architecture: arch,
+      };
+    }
+  }
+
+  for (const arch of archOrder) {
+    const fp32 = results.find(
+      (item) => item.architecture === arch && item.precision === "fp32",
+    );
+    const fp16 = results.find(
+      (item) => item.architecture === arch && item.precision === "fp16",
+    );
+    if (fp32 && fp16 && fp16.sizeMb > 0 && fp32.sizeMb > 0) {
+      const ratio = fp32.sizeMb / fp16.sizeMb;
+      return {
+        ratio,
+        labelPl: `FP16: ${formatPlDecimal(ratio, 1)}× mniejszy`,
         architecture: arch,
       };
     }

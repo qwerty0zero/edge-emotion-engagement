@@ -4,6 +4,7 @@ export {
   type BadgeSize,
   type BadgeVariant,
   engagementStatusToBadgeVariant,
+  precisionToBadgeVariant,
 } from "./Badge";
 export {
   Button,

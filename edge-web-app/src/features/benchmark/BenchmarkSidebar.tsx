@@ -310,13 +310,13 @@ export function BenchmarkSidebar({
         <div>
           <div className="mb-2 flex items-center justify-between gap-2">
             <h3 className="text-xs font-semibold text-slate-900">
-              Wybór modeli do porównania (1–4)
+              Wybór modeli do porównania (1–6)
             </h3>
           </div>
 
           <fieldset className="space-y-2" disabled={isRunning}>
             <legend className="sr-only">
-              Wybierz od 1 do 4 modeli do sekwencyjnego porównania
+              Wybierz od 1 do 6 modeli do sekwencyjnego porównania
             </legend>
             {MODEL_ORDER.map((id) => {
               const theme = MODEL_THEME[id];
@@ -367,9 +367,7 @@ export function BenchmarkSidebar({
                       stroke={theme.color}
                       strokeWidth="2.5"
                       strokeLinecap="round"
-                      strokeDasharray={
-                        theme.lineStyle === "dashed" ? "4 3" : undefined
-                      }
+                      strokeDasharray={theme.strokeDasharray}
                     />
                   </svg>
                 </label>
@@ -407,6 +405,18 @@ export function BenchmarkSidebar({
               { value: "webgpu", label: "WebGPU" },
             ]}
           />
+
+          {backend === "webgpu" &&
+          selectedModels.some((id) => MODEL_THEME[id].precision === "INT8") ? (
+            <p
+              role="note"
+              className="rounded-lg border border-amber-200 bg-status-medium-bg px-2.5 py-2 text-[11px] leading-snug text-amber-900"
+            >
+              Uwaga: modele INT8 w WebGPU mogą działać znacznie wolniej z powodu
+              fallbacku operatorów na CPU — dla WebGPU lepiej wybrać FP16 lub
+              FP32.
+            </p>
+          ) : null}
 
           <label className="flex cursor-pointer items-center gap-2.5 pt-0.5">
             <input

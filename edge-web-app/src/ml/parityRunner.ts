@@ -164,11 +164,21 @@ export const runParitySuite = async (
           if (options.signal?.aborted) break;
 
           const meanInferMs = totalInferMs / golden.samples.length;
+          const top1AllMatch = top1Matches === golden.samples.length;
+          const meetsPrecisionThreshold =
+            modelEntry.precision === "fp32"
+              ? maxDiff < 1e-4
+              : modelEntry.precision === "fp16"
+                ? maxDiff < 5e-2
+                : true;
+          const status: "PASS" | "FAIL" =
+            top1AllMatch && meetsPrecisionThreshold ? "PASS" : "FAIL";
+
           row = {
             model: modelEntry.id,
             requestedBackend,
             actualBackend: loadInfo.actualBackend,
-            status: "PASS",
+            status,
             top1Matches,
             totalSamples: golden.samples.length,
             maxAbsDiffProbs: maxDiff,

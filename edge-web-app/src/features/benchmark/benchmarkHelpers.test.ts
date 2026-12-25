@@ -47,7 +47,7 @@ const makeSample = (
 const makeRun = (
   modelId: ModelId,
   architecture: "mobilenetv3_small_100" | "efficientnet_b0",
-  precision: "fp32" | "int8",
+  precision: "fp32" | "fp16" | "int8",
   sizeMb: number,
   samples: readonly TimelineSample[],
 ): BenchmarkRunResult => ({
@@ -143,6 +143,25 @@ describe("benchmarkHelpers", () => {
     const ratioEff = computeQuantizationCompressionRatio(effPair);
     expect(ratioEff?.labelPl).toBe("INT8: 3,2× mniejszy");
 
+    const fp16Pair = [
+      makeRun(
+        "mobilenetv3_small_100_fp32",
+        "mobilenetv3_small_100",
+        "fp32",
+        6.08,
+        [],
+      ),
+      makeRun(
+        "mobilenetv3_small_100_fp16",
+        "mobilenetv3_small_100",
+        "fp16",
+        3.18,
+        [],
+      ),
+    ];
+    const ratioFp16 = computeQuantizationCompressionRatio(fp16Pair);
+    expect(ratioFp16?.labelPl).toBe("FP16: 1,9× mniejszy");
+
     const single = [
       makeRun(
         "mobilenetv3_small_100_int8",
@@ -185,6 +204,7 @@ describe("benchmarkHelpers", () => {
     expect(formatModelCountPl(3)).toBe("3 modele");
     expect(formatModelCountPl(4)).toBe("4 modele");
     expect(formatModelCountPl(5)).toBe("5 modeli");
+    expect(formatModelCountPl(6)).toBe("6 modeli");
   });
 
   test("buildBenchmarkExportFilename formats YYYY-MM-DD-HHmm", () => {

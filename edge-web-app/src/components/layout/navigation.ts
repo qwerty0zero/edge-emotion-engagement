@@ -24,7 +24,7 @@ export const NAV_ITEMS: readonly NavItemConfig[] = [
     id: "benchmark",
     label: "Porównanie modeli",
     shortLabel: "Modele",
-    description: "Test wydajności FP32 vs INT8 w przeglądarce",
+    description: "Test wydajności FP32 vs FP16 vs INT8 w przeglądarce",
   },
 ];
 

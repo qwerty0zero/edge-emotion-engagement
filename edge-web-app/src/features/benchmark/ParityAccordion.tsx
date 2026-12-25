@@ -105,11 +105,30 @@ export function ParityAccordion({ disabled = false }: ParityAccordionProps) {
     .map((row) => row.maxAbsDiffProbs as number);
   const maxFp32Diff = fp32Diffs.length > 0 ? Math.max(...fp32Diffs) : null;
 
+  const fp16Diffs = rows
+    .filter(
+      (row) =>
+        row.model.endsWith("_fp16") &&
+        row.maxAbsDiffProbs !== null &&
+        Number.isFinite(row.maxAbsDiffProbs),
+    )
+    .map((row) => row.maxAbsDiffProbs as number);
+  const maxFp16Diff = fp16Diffs.length > 0 ? Math.max(...fp16Diffs) : null;
+
+  const diffParts: string[] = [];
+  if (maxFp32Diff !== null) {
+    diffParts.push(
+      maxFp32Diff < 1e-5
+        ? "FP32 < 1e-5"
+        : `FP32 = ${maxFp32Diff.toExponential(2)}`,
+    );
+  }
+  if (maxFp16Diff !== null) {
+    diffParts.push(`FP16 = ${maxFp16Diff.toExponential(2)}`);
+  }
   const fp32DiffSummary =
-    maxFp32Diff !== null
-      ? maxFp32Diff < 1e-5
-        ? "FP32 max_abs_diff < 1e-5 vs PyTorch"
-        : `FP32 max_abs_diff = ${maxFp32Diff.toExponential(2)} vs PyTorch`
+    diffParts.length > 0
+      ? `max_abs_diff: ${diffParts.join(" • ")} vs PyTorch`
       : null;
 
   const badgeVariant = isRunning

@@ -1,6 +1,7 @@
 import { ShieldCheck } from "lucide-react";
 
-import { Badge, Card } from "../../components/ui";
+import { Badge, Card, precisionToBadgeVariant } from "../../components/ui";
+import { MODEL_THEME } from "../../constants/theme";
 import type { CompletedSessionData } from "../live/sessionMetrics";
 import {
   formatBackendDisplay,
@@ -50,8 +51,16 @@ export function TechPrivacyCard({ session }: TechPrivacyCardProps) {
         <dl className="divide-y divide-slate-100 text-xs">
           <div className="flex items-center justify-between gap-3 py-2">
             <dt className="text-slate-500">Model</dt>
-            <dd className="text-right font-semibold text-slate-900">
-              {modelMeta.fullName}
+            <dd className="inline-flex items-center justify-end gap-2 text-right font-semibold text-slate-900">
+              <span>{modelMeta.fullName}</span>
+              <Badge
+                variant={precisionToBadgeVariant(
+                  MODEL_THEME[modelId].precision,
+                )}
+                size="sm"
+              >
+                {MODEL_THEME[modelId].precision}
+              </Badge>
             </dd>
           </div>
           <div className="flex items-center justify-between gap-3 py-2">

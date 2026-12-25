@@ -1,7 +1,12 @@
 import { Braces, Check, Download, Table2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
-import { Badge, Button, Card } from "../../components/ui";
+import {
+  Badge,
+  Button,
+  Card,
+  precisionToBadgeVariant,
+} from "../../components/ui";
 import { MODEL_THEME } from "../../constants/theme";
 import {
   type BenchmarkRunResult,
@@ -29,7 +34,7 @@ const getAgreementClass = (
   precision: BenchmarkRunResult["precision"],
   agreementPct: number | null,
 ): string => {
-  if (precision !== "int8" || agreementPct === null) return "text-slate-500";
+  if (precision === "fp32" || agreementPct === null) return "text-slate-500";
   if (agreementPct >= 90) return "font-semibold text-emerald-700";
   if (agreementPct >= 70) return "font-semibold text-amber-700";
   return "font-semibold text-slate-700";
@@ -209,7 +214,7 @@ export function ComparisonTable({
                     </td>
                     <td className="p-3 text-center">
                       <Badge
-                        variant={item.precision === "fp32" ? "fp32" : "int8"}
+                        variant={precisionToBadgeVariant(item.precision)}
                         size="sm"
                       >
                         {theme.precision}

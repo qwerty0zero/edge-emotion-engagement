@@ -109,6 +109,30 @@ const benchmarkFixture: BenchmarkRunResult[] = [
     samples: [sampleDetected, sampleMissingFace],
   },
   {
+    modelId: "mobilenetv3_small_100_fp16",
+    modelLabel: "MobileNetV3-Small (FP16)",
+    architecture: "mobilenetv3_small_100",
+    precision: "fp16",
+    sizeMb: 3.18,
+    requestedBackend: "wasm",
+    actualBackend: "wasm",
+    numThreads: 4,
+    loadMs: 510.0,
+    warmupMs: 110.0,
+    warmupIterations: 10,
+    meanFaceDetectMs: 18.4,
+    meanPreprocessMs: 1.9,
+    meanInferenceMs: 10.5,
+    p95InferenceMs: 13.2,
+    effectiveFps: 34.6,
+    averageEngagementPct: 70,
+    fp32AgreementPct: 100,
+    sampleCount: 1,
+    fallbackReason: null,
+    error: null,
+    samples: [sampleDetected],
+  },
+  {
     modelId: "efficientnet_b0_int8",
     modelLabel: "EfficientNet-B0 (INT8)",
     architecture: "efficientnet_b0",
@@ -172,7 +196,7 @@ describe("exportSession", () => {
   test("buildBenchmarkCsv escapes commas/quotes and handles null fp32AgreementPct", () => {
     const csv = buildBenchmarkCsv(benchmarkFixture);
     const lines = csv.split("\n");
-    expect(lines).toHaveLength(3);
+    expect(lines).toHaveLength(4);
     expect(lines[0]).toBe(BENCHMARK_CSV_HEADERS.join(","));
     expect(lines[1]).toContain('"WebGPU niedostępne, użyto ""wasm"""');
     expect(lines[1]).toContain("mobilenetv3_small_100_int8");
@@ -180,8 +204,11 @@ describe("exportSession", () => {
     expect(lines[1]).toContain("18.40");
     expect(lines[1]).toContain("37.29");
     expect(lines[1]).toContain("96.4");
-    expect(lines[2]).toContain("efficientnet_b0_int8");
-    expect(lines[2]).toContain(",68,,2,");
+    expect(lines[2]).toContain("mobilenetv3_small_100_fp16");
+    expect(lines[2]).toContain("3.18");
+    expect(lines[2]).toContain(",fp16,");
+    expect(lines[3]).toContain("efficientnet_b0_int8");
+    expect(lines[3]).toContain(",68,,2,");
   });
 
   test("buildBenchmarkJson produces valid v2 envelope with video metadata and timeseries", () => {

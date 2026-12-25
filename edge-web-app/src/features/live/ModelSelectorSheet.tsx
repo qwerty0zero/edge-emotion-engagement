@@ -7,6 +7,7 @@ import {
   Badge,
   Button,
   DialogSheet,
+  precisionToBadgeVariant,
   SegmentedControl,
 } from "../../components/ui";
 
@@ -70,7 +71,7 @@ export function ModelSelectorSheet({
       }
     >
       <div className="space-y-5">
-        {/* 4 model radio cards */}
+        {/* 6 model radio cards */}
         <fieldset className="space-y-2">
           <legend className="mb-2 text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
             Architektura modelu
@@ -130,12 +131,16 @@ export function ModelSelectorSheet({
                     </div>
                     <p className="mt-0.5 font-mono text-xs text-slate-500 tabular-nums">
                       {theme.sizeLabel} •{" "}
-                      {theme.precision === "INT8" ? "A16W8" : "Pełna precyzja"}
+                      {theme.precision === "INT8"
+                        ? "A16W8"
+                        : theme.precision === "FP16"
+                          ? "Połowiczna precyzja"
+                          : "Pełna precyzja"}
                     </p>
                   </div>
                 </div>
                 <Badge
-                  variant={theme.precision === "FP32" ? "fp32" : "int8"}
+                  variant={precisionToBadgeVariant(theme.precision)}
                   size="sm"
                 >
                   {theme.precision}
@@ -162,6 +167,16 @@ export function ModelSelectorSheet({
               { value: "webgpu", label: "WebGPU" },
             ]}
           />
+          {draftBackend === "webgpu" &&
+          MODEL_THEME[draftModelId].precision === "INT8" ? (
+            <p
+              role="note"
+              className="mt-2 rounded-lg border border-amber-200 bg-status-medium-bg px-3 py-2 text-[11px] leading-snug text-amber-900"
+            >
+              Wskazówka: dla WebGPU lepiej sprawdzają się modele FP16/FP32 —
+              warianty INT8 działają szybciej na WASM SIMD.
+            </p>
+          ) : null}
         </div>
 
         {/* Warmup checkbox */}

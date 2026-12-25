@@ -24,9 +24,9 @@ const EMPTY_STEPS = [
   },
   {
     icon: Layers,
-    title: "2. Wybierz 1–4 modele",
+    title: "2. Wybierz 1–6 modeli",
     description:
-      "Zaznacz warianty MobileNetV3-Small oraz EfficientNet-B0 (FP32 / INT8) i backend wykonawczy.",
+      "Zaznacz warianty MobileNetV3-Small oraz EfficientNet-B0 (FP32 / FP16 / INT8) i backend wykonawczy.",
   },
   {
     icon: Cpu,
