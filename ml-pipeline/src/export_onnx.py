@@ -189,7 +189,7 @@ def save_model_meta(output_path: Path) -> None:
     models_list: list[dict[str, str]] = []
     for arch in EDGE_CANDIDATE_MODELS:
         display = MODEL_LABELS[arch]
-        for precision in ("fp32", "int8"):
+        for precision in ("fp32", "fp16", "int8"):
             models_list.append(
                 {
                     "id": f"{arch}_{precision}",
