@@ -1,0 +1,28 @@
+[project]
+name = "edge-emotion-ml-pipeline"
+version = "0.1.0"
+description = "ML training, evaluation, ONNX export, and quantization pipeline for Edge AI emotion and engagement assessment."
+requires-python = ">=3.11"
+dependencies = [
+    "torch",
+    "torchvision",
+    "timm",
+    "albumentations",
+    "onnx",
+    "onnxruntime",
+    "scikit-learn",
+    "matplotlib",
+]
+
+[tool.uv.sources]
+torch = [
+    { index = "pytorch-cu132", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
+]
+torchvision = [
+    { index = "pytorch-cu132", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
+]
+
+[[tool.uv.index]]
+name = "pytorch-cu132"
+url = "https://download.pytorch.org/whl/cu132"
+explicit = true

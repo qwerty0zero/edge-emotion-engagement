@@ -1,0 +1,33 @@
+# Datasets (raw videos/images)
+ml-pipeline/data/raw/
+
+# Model weights & media
+*.pt
+*.pth
+*.mp4
+
+# Node / Web build
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Environment & logs
+.env
+.env.*
+*.log
+AGENTS.md
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/

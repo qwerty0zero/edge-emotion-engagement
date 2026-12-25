@@ -1,0 +1,20 @@
+pre-commit:
+  piped: true
+  commands:
+    lint:
+      priority: 1
+      root: "edge-web-app/"
+      glob: "*.{js,jsx,ts,tsx,mjs,cjs}"
+      run: bun lint --no-script {staged_files}
+    fmt:
+      priority: 2
+      root: "edge-web-app/"
+      glob: "*.{js,jsx,ts,tsx,mjs,cjs,json,css,html,md}"
+      run: bun fmt --no-script {staged_files}
+      stage_fixed: true
+
+pre-push:
+  commands:
+    check:
+      root: "edge-web-app/"
+      run: bun check --no-script -b
