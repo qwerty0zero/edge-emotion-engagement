@@ -17,6 +17,7 @@
     "tailwindcss/enforce-negative-arbitrary-values": "warn",
     "tailwindcss/no-deprecated-classes": "error",
     "tailwindcss/no-unnecessary-arbitrary-value": "warn",
+    "tailwindcss/prefer-scale-token": "warn",
     "tailwindcss/consistent-variant-order": "warn",
     "tailwindcss/enforce-consistent-important-position": "warn",
     "tailwindcss/enforce-consistent-variable-syntax": "warn",
