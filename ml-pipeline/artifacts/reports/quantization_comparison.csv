@@ -1,7 +1,9 @@
 model,precision,size_mb,compression_ratio,test_acc,test_macro_f1,delta_macro_f1_pp,cpu_mean_ms,cpu_p95_ms,calibration_method
 mobilenetv3_small_100,fp32,6.08,1.0,0.8445,0.7675,0.0,0.91,1.06,-
+mobilenetv3_small_100,fp16,3.18,1.91,0.8435,0.7669,-0.06,18.61,22.53,Mixed-precision FP16 (keep_io_types=True)
 mobilenetv3_small_100,int8,1.7,3.57,0.8387,0.7624,-0.51,2.77,3.22,MinMax (A16W8 Conv+Gemm)
 efficientnet_b0,fp32,15.79,1.0,0.8266,0.7288,0.0,3.12,3.71,-
+efficientnet_b0,fp16,8.17,1.93,0.8259,0.729,0.02,5.19,6.01,Mixed-precision FP16 (ReduceMean/BN/GAP/Softmax/Resize/Clip FP32)
 efficientnet_b0,int8,4.91,3.21,0.8263,0.7292,0.04,14.09,15.36,MinMax (A16W8 Conv+Gemm)
 resnet18,fp32,42.72,1.0,0.8341,0.7589,0.0,9.91,12.21,-
 resnet18,int8,10.84,3.94,0.8367,0.7605,0.15,19.5,21.93,MinMax (A16W8 Conv+Gemm)

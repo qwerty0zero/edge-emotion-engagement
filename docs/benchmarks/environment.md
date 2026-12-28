@@ -21,7 +21,7 @@ Materiał testowy benchmarku: `/demo/ravdess_emotions.mp4` (RAVDESS, licencja CC
 | `navigator.hardwareConcurrency` | `12` |
 | Liczba wątków ORT WASM (`numThreads`) | `4` (limit aplikacji `Math.min(4, hardwareConcurrency)`) |
 | `navigator.gpu` (WebGPU) | `true` (sprzętowa akceleracja aktywna; `6/6 PASS` oraz przyspieszenie 3,1×–3,6× w FP16/FP32) |
-| Adapter WebGPU / `shader-f16` | *[UWAGA: brak bezpośredniego odczytu `adapter.info` z powodu blokady `evaluate_script` w narzędziu automatyzacji; do ewentualnego uzupełnienia poleceniem z `chrome://gpu`]* |
+| Adapter WebGPU / `shader-f16` | `vendor: "nvidia"`, `architecture: "ampere"`, `isFallbackAdapter: false`, `subgroupMinSize/MaxSize: 32`, **`shader-f16`: wspierane** (22 funkcje WebGPU, `maxBufferSize: 2 GiB`, WebGPU w Dedicated Worker: aktywne); ANGLE renderer: `NVIDIA GeForce RTX 3080 (0x00002206) Direct3D11` |
 
 ---
 

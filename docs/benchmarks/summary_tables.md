@@ -7,15 +7,15 @@ Materiał wideo benchmarku: `/demo/ravdess_emotions.mp4` (`1280×720`, `31 s`, k
 
 ## Tabela 1. Zestawienie wdrożonych modeli Edge (ewaluacja offline RAF-DB)
 
-Dane pochodzą z `ml-pipeline/artifacts/reports/model_comparison.csv` oraz `quantization_comparison.csv` (zbiór testowy RAF-DB: `3 068` obrazów, `seed = 42`). Modele FP16 powstały przez konwersję mixed-precision (`convert_fp16.py`, z pozostawieniem operatorów `ReduceMean` oraz wrażliwych węzłów EfficientNet-B0 w FP32).
+Dane pochodzą z `ml-pipeline/artifacts/reports/model_comparison.csv`, `quantization_comparison.csv` oraz `data_leakage_audit.csv` (zbiór testowy RAF-DB: `3 068` obrazów, `seed = 42`, **0** pokryć ścieżek, nazw plików i sum kontrolnych SHA-256 pomiędzy podziałami `train`/`val`/`test`). Modele FP16 powstały przez konwersję mixed-precision (`convert_fp16.py`, z pozostawieniem operatorów `ReduceMean` oraz wrażliwych węzłów EfficientNet-B0 w FP32).
 
 | Model | Architektura | Precyzja | Rozmiar [MiB] | Kompresja vs FP32 | Test Acc | Test Macro F1 | ΔMacro F1 [pp] | Metoda / uwagi |
 |---|---|---|---:|---:|---:|---:|---:|---|
 | `mobilenetv3_small_100_fp32` | MobileNetV3-Small | FP32 | 6,08 | 1,00× | 84,45% | 0,7675 | 0,00 | Model bazowy (`opset = 18`) |
-| `mobilenetv3_small_100_fp16` | MobileNetV3-Small | FP16 | 3,18 | 1,91× | — | — | — | Mixed-precision (`keep_io_types = True`) |
+| `mobilenetv3_small_100_fp16` | MobileNetV3-Small | FP16 | 3,18 | 1,91× | 84,35% | 0,7669 | −0,06 | Mixed-precision (`keep_io_types = True`) |
 | `mobilenetv3_small_100_int8` | MobileNetV3-Small | INT8 | 1,70 | 3,57× | 83,87% | 0,7624 | −0,51 | QDQ `MinMax A16W8 (Conv+Gemm)` — **domyślny** |
 | `efficientnet_b0_fp32` | EfficientNet-B0 | FP32 | 15,79 | 1,00× | 82,66% | 0,7288 | 0,00 | Model bazowy (`opset = 18`) |
-| `efficientnet_b0_fp16` | EfficientNet-B0 | FP16 | 8,17 | 1,93× | — | — | — | Mixed-precision (`ReduceMean`/BN/GAP w FP32) |
+| `efficientnet_b0_fp16` | EfficientNet-B0 | FP16 | 8,17 | 1,93× | 82,59% | 0,7290 | +0,02 | Mixed-precision (`ReduceMean`/BN/GAP w FP32) |
 | `efficientnet_b0_int8` | EfficientNet-B0 | INT8 | 4,91 | 3,21× | 82,63% | 0,7292 | +0,04 | QDQ `MinMax A16W8 (Conv+Gemm)` |
 
 *Uwaga: model referencyjny offline `ResNet-18` (42,72 MiB FP32, Test Acc 83,41%, Macro F1 0,7589) nie został wdrożony do aplikacji przeglądarkowej ze względu na rozmiar.*
