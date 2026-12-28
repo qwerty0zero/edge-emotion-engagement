@@ -22,6 +22,7 @@ Materiał testowy benchmarku: `/demo/ravdess_emotions.mp4` (RAVDESS, licencja CC
 | Liczba wątków ORT WASM (`numThreads`) | `4` (limit aplikacji `Math.min(4, hardwareConcurrency)`) |
 | `navigator.gpu` (WebGPU) | `true` (sprzętowa akceleracja aktywna; `6/6 PASS` oraz przyspieszenie 3,1×–3,6× w FP16/FP32) |
 | Adapter WebGPU / `shader-f16` | `vendor: "nvidia"`, `architecture: "ampere"`, `isFallbackAdapter: false`, `subgroupMinSize/MaxSize: 32`, **`shader-f16`: wspierane** (22 funkcje WebGPU, `maxBufferSize: 2 GiB`, WebGPU w Dedicated Worker: aktywne); ANGLE renderer: `NVIDIA GeForce RTX 3080 (0x00002206) Direct3D11` |
+| Zapis sesji na żywo | `docs/benchmarks/live_session.{json,csv}` (`28.12.2026`, `81,93 s`, `322` próbki, `mobilenetv3_small_100_int8` / `WASM SIMD`, śr. `6,57 ms`, `p95` `7,70 ms`, śr. zaangażowanie `82%`, wykres `docs/charts/04_live_session_timeline.png`) |
 
 ---
 
@@ -41,7 +42,6 @@ Pomiary wykonano na **https://edge-engage.wokk.workers.dev/** w dniu **28 grudni
 | `navigator.gpu` (WebGPU) | `true` (natywne WebGPU aktywne — `actualBackend: "webgpu"` dla wszystkich 6 modeli) |
 | Wyniki benchmarku (WASM SIMD) | `docs/benchmarks/mobile_wasm.csv` (`exportedAt: 2026-12-28T02:23:34.110Z`) |
 | Wyniki benchmarku (WebGPU) | `docs/benchmarks/mobile_webgpu.csv` (`exportedAt: 2026-12-28T02:25:07.650Z`) |
-| Zapis sesji na żywo | `docs/benchmarks/live_session.{json,csv}` (*opcjonalnie do dodania później*) |
 
 ---
 
