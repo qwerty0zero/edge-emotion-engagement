@@ -1,0 +1,53 @@
+flowchart LR
+    Actor["<b>Użytkownik</b><br/>(Student / Badacz)"]:::actor
+
+    subgraph System ["Granica systemu: EdgeEngage (100% przetwarzanie lokalne Edge)"]
+        direction TB
+
+        subgraph LiveGroup ["Analiza w czasie rzeczywistym"]
+            direction LR
+            UC_Live(["Sesja na żywo<br/>(kamera internetowa)"]):::ucPrimary
+            UC_Overlay(["Podgląd siatki twarzy 2D<br/>i komentarzy XAI"]):::ucSecondary
+        end
+
+        subgraph ConfigGroup ["Konfiguracja środowiska wykonawczego"]
+            direction LR
+            UC_Config(["Konfiguracja modelu i backendu"]):::ucPrimary
+            UC_Arch(["Wybór architektury:<br/>MobileNetV3-Small / EfficientNet-B0"]):::ucSecondary
+            UC_Prec(["Wybór precyzji wag:<br/>FP32 / FP16 / INT8"]):::ucSecondary
+            UC_Back(["Wybór backendu:<br/>WASM SIMD / WebGPU JSPI"]):::ucSecondary
+        end
+
+        subgraph EvalGroup ["Ewaluacja, diagnostyka i raportowanie"]
+            direction LR
+            UC_Report(["Raport sesji<br/>(oś czasu i podsumowanie KPI)"]):::ucPrimary
+            UC_Bench(["Porównanie modeli na wideo<br/>(demo RAVDESS / własny plik)"]):::ucPrimary
+            UC_Parity(["Diagnostyka: Test parytetu<br/>(golden_samples.json)"]):::ucPrimary
+            UC_Export(["Eksport wyników lokalnie<br/>(pliki CSV / JSON)"]):::ucExport
+        end
+    end
+
+    Actor --> UC_Live
+    Actor --> UC_Config
+    Actor --> UC_Report
+    Actor --> UC_Bench
+    Actor --> UC_Parity
+
+    UC_Overlay -.->|"«extend»"| UC_Live
+
+    UC_Config -.->|"«include»"| UC_Arch
+    UC_Config -.->|"«include»"| UC_Prec
+    UC_Config -.->|"«include»"| UC_Back
+
+    UC_Export -.->|"«extend»"| UC_Report
+    UC_Export -.->|"«extend»"| UC_Bench
+
+    classDef actor fill:#e0e7ff,stroke:#3730a3,stroke-width:2px,color:#0f172a,font-size:15px
+    classDef ucPrimary fill:#ffffff,stroke:#1e40af,stroke-width:1.8px,color:#0f172a
+    classDef ucSecondary fill:#f8fafc,stroke:#475569,stroke-width:1.4px,color:#1e293b
+    classDef ucExport fill:#ecfdf5,stroke:#047857,stroke-width:1.6px,color:#064e3b
+
+    style System fill:#ffffff,stroke:#334155,stroke-width:2px,color:#0f172a
+    style LiveGroup fill:#f8fafc,stroke:#cbd5e1,stroke-width:1.2px,stroke-dasharray:4 4,color:#334155
+    style ConfigGroup fill:#f8fafc,stroke:#cbd5e1,stroke-width:1.2px,stroke-dasharray:4 4,color:#334155
+    style EvalGroup fill:#f8fafc,stroke:#cbd5e1,stroke-width:1.2px,stroke-dasharray:4 4,color:#334155

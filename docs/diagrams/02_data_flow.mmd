@@ -1,0 +1,42 @@
+flowchart TD
+    CDN["<b>Cloudflare Workers Static Assets (dystrybucja jednorazowa — wyłącznie odczyt)</b><br/>Katalog dist/: SPA (HTML/JS/CSS), 6 modeli .onnx, face_landmarker.task,<br/>binaria WASM (/ort, /mediapipe), model_meta.json, ravdess_emotions.mp4"]:::cdnNode
+
+    subgraph Browser ["Przeglądarka (Edge — Privacy-by-Design, 0 żądań zewnętrznych, CSP connect-src 'self')"]
+        direction TB
+
+        Cam["<b>Strumień z kamery</b><br/>getUserMedia (640×480)"]:::inputNode
+        File["<b>Plik wideo MP4 / WebM</b><br/>Demo RAVDESS lub własny plik"]:::inputNode
+
+        MP["<b>MediaPipe Face Landmarker (mediapipeService.ts)</b><br/>Detekcja 478 punktów 3D, macierz pozy 4×4, blendshapes oczu • Pętla 1: ~16,6 FPS (60 ms)"]:::procNode
+
+        Crop["<b>Wycięcie ROI twarzy (Pętla 2: 250 ms)</b><br/>OffscreenCanvas: kwadrat 224×224 RGBA<br/>(margines +18% wokół twarzy)"]:::procNode
+        Geom["<b>Metryki pozy głowy i oczu</b><br/>Kąty Eulera (yaw, pitch, roll)<br/>oraz wskaźnik mrugania (blinkScore)"]:::procNode
+
+        Worker["<b>Web Worker (emotionWorker.ts) — ONNX Runtime Web</b><br/>Transfer ArrayBuffer → normalizacja ImageNet (NCHW Float32)<br/>Inferencja (WASM SIMD / WebGPU JSPI) → walidacja + softmax (7 emocji)"]:::workerNode
+
+        Fusion["<b>Fuzja wskaźnika zaangażowania (EngagementEngine)</b><br/>E_raw = 0,35·S_emo + 0,40·S_pose + 0,25·S_eyes • Wygładzanie EMA (α = 0,25)<br/>Zdarzenia (rozproszenie, zmęczenie, brak twarzy) + reguły XAI (xaiInsights.ts)"]:::fusionNode
+
+        UI["<b>Wizualizacja UI (React 19)</b><br/>Nakładka Canvas 2D, paski emocji,<br/>oś czasu TimelineChart, raport KPI"]:::outNode
+        Export["<b>Eksport lokalny (Blob)</b><br/>Zapis wyników sesji i benchmarku<br/>do plików CSV / JSON na dysku"]:::outNode
+    end
+
+    CDN -.->|"Jednorazowe pobranie statyki (HTTPS GET) • Brak wysyłania danych użytkownika"| Browser
+
+    Cam --> MP
+    File --> MP
+    MP -->|"478 pkt 3D → bbox"| Crop
+    MP -->|"macierz 4×4 + blendshapes"| Geom
+    Crop -->|"postMessage (ArrayBuffer)"| Worker
+    Worker -->|"wektor 7 emocji + czas inferencji"| Fusion
+    Geom -->|"headPose + blinkScore"| Fusion
+    Fusion --> UI
+    Fusion --> Export
+
+    classDef cdnNode fill:#fffbeb,stroke:#d97706,stroke-width:1.8px,stroke-dasharray:5 4,color:#0f172a
+    classDef inputNode fill:#f1f5f9,stroke:#475569,stroke-width:1.6px,color:#0f172a
+    classDef procNode fill:#eef2ff,stroke:#3730a3,stroke-width:1.6px,color:#0f172a
+    classDef workerNode fill:#e0f2fe,stroke:#0369a1,stroke-width:1.8px,color:#0f172a
+    classDef fusionNode fill:#ecfdf5,stroke:#047857,stroke-width:1.8px,color:#0f172a
+    classDef outNode fill:#ffffff,stroke:#334155,stroke-width:1.6px,color:#0f172a
+
+    style Browser fill:#ffffff,stroke:#0f766e,stroke-width:2.2px,color:#0f172a
