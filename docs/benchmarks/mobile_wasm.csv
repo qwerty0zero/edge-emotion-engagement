@@ -1,0 +1,7 @@
+model_id,model_label,architecture,precision,size_mib,requested_backend,actual_backend,load_ms,warmup_ms,warmup_iterations,mean_face_detect_ms,mean_preprocess_ms,mean_inference_ms,p95_inference_ms,effective_fps,average_engagement_pct,fp32_agreement_pct,sample_count,fallback_reason,error
+mobilenetv3_small_100_fp32,MobileNetV3-Small (FP32),mobilenetv3_small_100,fp32,6.08,wasm,wasm,536.02,120.30,10,25.83,1.10,7.89,9.64,29.66,82,100.0,124,,
+mobilenetv3_small_100_fp16,MobileNetV3-Small (FP16),mobilenetv3_small_100,fp16,3.18,wasm,wasm,244.54,199.16,10,25.83,1.05,21.36,27.48,21.19,82,97.6,124,,
+mobilenetv3_small_100_int8,MobileNetV3-Small (INT8),mobilenetv3_small_100,int8,1.70,wasm,wasm,136.56,134.20,10,25.83,1.03,11.40,13.88,26.86,83,83.7,124,,
+efficientnet_b0_fp32,EfficientNet-B0 (FP32),efficientnet_b0,fp32,15.79,wasm,wasm,624.42,362.78,10,25.83,1.14,35.49,37.90,16.31,89,100.0,124,,
+efficientnet_b0_fp16,EfficientNet-B0 (FP16),efficientnet_b0,fp16,8.17,wasm,wasm,283.18,362.94,10,25.83,1.12,35.48,37.60,16.31,89,100.0,124,,
+efficientnet_b0_int8,EfficientNet-B0 (INT8),efficientnet_b0,int8,4.91,wasm,wasm,262.14,449.50,10,25.83,1.07,43.51,46.90,14.42,89,91.9,124,,

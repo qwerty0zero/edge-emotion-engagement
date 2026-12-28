@@ -25,22 +25,23 @@ Materiał testowy benchmarku: `/demo/ravdess_emotions.mp4` (RAVDESS, licencja CC
 
 ---
 
-## 2. Stanowisko mobilne (Smartfon — szablon do uzupełnienia)
+## 2. Stanowisko mobilne (Smartfon — iPhone 14 Pro)
 
-> [!NOTE]
-> Pomiary mobilne (`docs/benchmarks/mobile_wasm.{json,csv}`) oraz zapis sesji na żywo (`docs/benchmarks/live_session.{json,csv}`) zostaną dodane w kolejnym kroku. Skrypt `docs/scripts/generate_charts.py` automatycznie wykryje te pliki i wygeneruje wykresy `03_desktop_vs_mobile.png` oraz `04_live_session_timeline.png`.
+Pomiary wykonano na **https://edge-engage.wokk.workers.dev/** w dniu **28 grudnia 2026 r.** na tym samym materiale wideo `/demo/ravdess_emotions.mp4` (`1280×720`, `31 s`, `124` próbki, krok `250 ms`, rozgrzewka `10` iteracji).
 
 | Parametr | Wartość |
 |---|---|
-| Model urządzenia | *[DO UZUPEŁNIENIA]* |
-| Układ SoC / CPU | *[DO UZUPEŁNIENIA]* |
-| Pamięć RAM | *[DO UZUPEŁNIENIA]* |
-| System operacyjny | *[DO UZUPEŁNIENIA — np. Android XX / iOS XX]* |
-| Przeglądarka | *[DO UZUPEŁNIENIA — np. Chrome Mobile XXX / Safari XX]* |
-| `window.crossOriginIsolated` | *[DO UZUPEŁNIENIA]* |
-| `numThreads` (WASM) | *[DO UZUPEŁNIENIA]* |
-| Wyniki benchmarku | `docs/benchmarks/mobile_wasm.{json,csv}` (*brak pliku*) |
-| Zapis sesji na żywo | `docs/benchmarks/live_session.{json,csv}` (*brak pliku*) |
+| Model urządzenia | Apple iPhone 14 Pro (256 GB) |
+| Układ SoC / GPU | Apple A16 Bionic (6 rdzeni CPU / 5 rdzeni GPU) |
+| Pamięć RAM | 6 GB LPDDR5 |
+| System operacyjny | iOS `27.2.1` |
+| Przeglądarka | Safari (WebKit) |
+| `window.crossOriginIsolated` | `true` (aktywny `SharedArrayBuffer`) |
+| `numThreads` (ORT WASM) | `4` (limit aplikacji `Math.min(4, hardwareConcurrency)`) |
+| `navigator.gpu` (WebGPU) | `true` (natywne WebGPU aktywne — `actualBackend: "webgpu"` dla wszystkich 6 modeli) |
+| Wyniki benchmarku (WASM SIMD) | `docs/benchmarks/mobile_wasm.csv` (`exportedAt: 2026-12-28T02:23:34.110Z`) |
+| Wyniki benchmarku (WebGPU) | `docs/benchmarks/mobile_webgpu.csv` (`exportedAt: 2026-12-28T02:25:07.650Z`) |
+| Zapis sesji na żywo | `docs/benchmarks/live_session.{json,csv}` (*opcjonalnie do dodania później*) |
 
 ---
 

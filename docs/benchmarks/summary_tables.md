@@ -104,15 +104,43 @@ Weryfikacja zgodności inferencji w przeglądarce względem wzorcowych prawdopod
 
 ---
 
-## Tabela 7. Benchmark mobilny — smartfon (`WASM SIMD`) — szablon
+## Tabela 7. Benchmark mobilny — iPhone 14 Pro (Safari, iOS 27.2.1), `WASM SIMD` (`4` wątki)
 
-> Po dodaniu plików `docs/benchmarks/mobile_wasm.{json,csv}` uzupełnij poniższą tabelę i uruchom `ml-pipeline/.venv/Scripts/python.exe docs/scripts/generate_charts.py`, aby automatycznie wygenerować wykres `docs/charts/03_desktop_vs_mobile.png`.
+Źródło: `docs/benchmarks/mobile_wasm.csv` (śr. detekcja MediaPipe: `25,83 ms`, śr. preprocessing: `1,03–1,14 ms`, brak błędów i fallbacków).
 
-| Model | Precyzja | Rozmiar [MiB] | Ład. [ms] | Śr. inf. [ms] | p95 [ms] | FPS | Zgodn. FP32 |
+| Model | Precyzja | Rozmiar [MiB] | Ład. [ms] | Rozgrz. [ms] | Śr. inf. [ms] | p95 [ms] | FPS | Śr. zaang. | Zgodn. FP32 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| MobileNetV3-Small | FP32 | 6,08 | 536,0 | 120,3 | 7,89 | 9,64 | 29,7 | 82% | 100,0% |
+| MobileNetV3-Small | FP16 | 3,18 | 244,5 | 199,2 | 21,36 | 27,48 | 21,2 | 82% | 97,6% |
+| MobileNetV3-Small *(domyślny)* | INT8 | 1,70 | 136,6 | 134,2 | 11,40 | 13,88 | 26,9 | 83% | 83,7% |
+| EfficientNet-B0 | FP32 | 15,79 | 624,4 | 362,8 | 35,49 | 37,90 | 16,3 | 89% | 100,0% |
+| EfficientNet-B0 | FP16 | 8,17 | 283,2 | 362,9 | 35,48 | 37,60 | 16,3 | 89% | 100,0% |
+| EfficientNet-B0 | INT8 | 4,91 | 262,1 | 449,5 | 43,51 | 46,90 | 14,4 | 89% | 91,9% |
+
+---
+
+## Tabela 8. Benchmark mobilny — iPhone 14 Pro (Safari, iOS 27.2.1), `WebGPU`
+
+Źródło: `docs/benchmarks/mobile_webgpu.csv` (śr. detekcja MediaPipe: `25,46 ms`, śr. preprocessing: `0,51–1,12 ms`, `actualBackend: "webgpu"` dla wszystkich 6 modeli, brak błędów).
+
+| Model | Precyzja | Rozmiar [MiB] | Ład. [ms] | Rozgrz. [ms] | Śr. inf. [ms] | p95 [ms] | FPS | Śr. zaang. | Zgodn. FP32 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| MobileNetV3-Small | FP32 | 6,08 | 695,1 | 657,7 | 10,32 | 12,02 | 28,0 | 82% | 100,0% |
+| MobileNetV3-Small | FP16 | 3,18 | 91,7 | 674,6 | **8,68** | **9,86** | **29,3** | 83% | 97,6% |
+| MobileNetV3-Small *(domyślny)* | INT8 | 1,70 | 145,5 | 1 463,5 | 119,98 | 132,56 | 6,9 | 83% | 86,2% |
+| EfficientNet-B0 | FP32 | 15,79 | 88,2 | 648,0 | 29,30 | 31,44 | 18,3 | 89% | 100,0% |
+| EfficientNet-B0 | FP16 | 8,17 | 95,5 | 606,4 | **22,87** | **24,14** | **20,7** | 89% | 98,4% |
+| EfficientNet-B0 | INT8 | 4,91 | 188,1 | 2 747,4 | 266,01 | 275,52 | 3,4 | 89% | 91,9% |
+
+---
+
+## Tabela 9. Porównanie PC (Chrome, RTX 3080) vs iPhone 14 Pro (Safari, A16 Bionic)
+
+| Model | Precyzja | PC WASM [ms] | iPhone WASM [ms] | PC WebGPU [ms] | iPhone WebGPU [ms] | PC / iPhone FPS (WASM) | PC / iPhone FPS (WebGPU) |
 |---|---|---:|---:|---:|---:|---:|---:|
-| MobileNetV3-Small | FP32 | 6,08 | — | — | — | — | — |
-| MobileNetV3-Small | FP16 | 3,18 | — | — | — | — | — |
-| MobileNetV3-Small *(domyślny)* | INT8 | 1,70 | — | — | — | — | — |
-| EfficientNet-B0 | FP32 | 15,79 | — | — | — | — | — |
-| EfficientNet-B0 | FP16 | 8,17 | — | — | — | — | — |
-| EfficientNet-B0 | INT8 | 4,91 | — | — | — | — | — |
+| MobileNetV3-Small | FP32 | 4,05 | 7,89 | 5,05 | 10,32 | 27,2 / 29,7 | 29,6 / 28,0 |
+| MobileNetV3-Small | FP16 | 17,95 | 21,36 | 4,98 | 8,68 | 19,7 / 21,2 | 29,7 / 29,3 |
+| MobileNetV3-Small *(domyślny)* | INT8 | 7,27 | 11,40 | 333,01 | 119,98 | 25,0 / 26,9 | 2,8 / 6,9 |
+| EfficientNet-B0 | FP32 | 19,88 | 35,49 | 6,03 | 29,30 | 19,0 / 16,3 | 28,8 / 18,3 |
+| EfficientNet-B0 | FP16 | 20,04 | 35,48 | 6,43 | 22,87 | 18,9 / 16,3 | 28,5 / 20,7 |
+| EfficientNet-B0 | INT8 | 27,14 | 43,51 | 534,48 | 266,01 | 16,7 / 14,4 | 1,8 / 3,4 |
