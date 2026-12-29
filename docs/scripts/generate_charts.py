@@ -22,18 +22,24 @@ MODEL_ORDER: tuple[str, ...] = (
     "mobilenetv3_small_100_fp32",
     "mobilenetv3_small_100_fp16",
     "mobilenetv3_small_100_int8",
+    "mobilenetv3_large_100_fp32",
+    "mobilenetv3_large_100_fp16",
+    "mobilenetv3_large_100_int8",
     "efficientnet_b0_fp32",
     "efficientnet_b0_fp16",
     "efficientnet_b0_int8",
 )
 
 MODEL_SHORT_LABELS: dict[str, str] = {
-    "mobilenetv3_small_100_fp32": "MV3-Small\nFP32",
-    "mobilenetv3_small_100_fp16": "MV3-Small\nFP16",
-    "mobilenetv3_small_100_int8": "MV3-Small\nINT8",
-    "efficientnet_b0_fp32": "EffNet-B0\nFP32",
-    "efficientnet_b0_fp16": "EffNet-B0\nFP16",
-    "efficientnet_b0_int8": "EffNet-B0\nINT8",
+    "mobilenetv3_small_100_fp32": "MV3-S\nFP32",
+    "mobilenetv3_small_100_fp16": "MV3-S\nFP16",
+    "mobilenetv3_small_100_int8": "MV3-S\nINT8",
+    "mobilenetv3_large_100_fp32": "MV3-L\nFP32",
+    "mobilenetv3_large_100_fp16": "MV3-L\nFP16",
+    "mobilenetv3_large_100_int8": "MV3-L\nINT8",
+    "efficientnet_b0_fp32": "EffNet\nFP32",
+    "efficientnet_b0_fp16": "EffNet\nFP16",
+    "efficientnet_b0_int8": "EffNet\nINT8",
 }
 
 ARCH_MODELS: dict[str, tuple[str, ...]] = {
@@ -41,6 +47,11 @@ ARCH_MODELS: dict[str, tuple[str, ...]] = {
         "mobilenetv3_small_100_fp32",
         "mobilenetv3_small_100_fp16",
         "mobilenetv3_small_100_int8",
+    ),
+    "mobilenetv3_large_100": (
+        "mobilenetv3_large_100_fp32",
+        "mobilenetv3_large_100_fp16",
+        "mobilenetv3_large_100_int8",
     ),
     "efficientnet_b0": (
         "efficientnet_b0_fp32",
@@ -51,6 +62,7 @@ ARCH_MODELS: dict[str, tuple[str, ...]] = {
 
 ARCH_LABELS: dict[str, str] = {
     "mobilenetv3_small_100": "MobileNetV3-Small",
+    "mobilenetv3_large_100": "MobileNetV3-Large",
     "efficientnet_b0": "EfficientNet-B0",
 }
 
@@ -63,7 +75,8 @@ PREC_LABELS: dict[str, str] = {
 COLOR_WASM = "#2563eb"
 COLOR_WEBGPU = "#059669"
 COLOR_MOBILE = "#d97706"
-COLOR_MV3 = "#1d4ed8"
+COLOR_MV3_S = "#1d4ed8"
+COLOR_MV3_L = "#059669"
 COLOR_EFFNET = "#7c3aed"
 COLOR_GRID = "#cbd5e1"
 COLOR_TEXT = "#0f172a"
@@ -71,8 +84,6 @@ COLOR_MUTED = "#475569"
 
 EMOTION_COLORS: dict[str, str] = {
     "Zaskoczenie": "#0ea5e9",
-    "Strach": "#7c3aed",
-    "Wstręt": "#65a30d",
     "Szczęście": "#10b981",
     "Smutek": "#3b82f6",
     "Złość": "#ef4444",
@@ -95,9 +106,9 @@ def configure_style() -> None:
             "axes.labelsize": 10,
             "axes.titlesize": 10.5,
             "axes.titleweight": "bold",
-            "xtick.labelsize": 8.5,
+            "xtick.labelsize": 8.0,
             "ytick.labelsize": 8.5,
-            "legend.fontsize": 8.8,
+            "legend.fontsize": 8.6,
             "axes.edgecolor": "#64748b",
             "axes.linewidth": 0.9,
             "axes.labelcolor": COLOR_TEXT,
@@ -187,9 +198,9 @@ def generate_latency_wasm_vs_webgpu(
 ) -> None:
     models = [m for m in MODEL_ORDER if m in wasm and m in webgpu]
     x = np.arange(len(models))
-    width = 0.37
+    width = 0.39
 
-    fig, axes = plt.subplots(1, 2, figsize=(11.6, 4.6), sharey=True)
+    fig, axes = plt.subplots(1, 2, figsize=(13.4, 4.9), sharey=True)
     panels = [
         ("mean_inference_ms", "(a) Średni czas inferencji"),
         ("p95_inference_ms", "(b) 95. percentyl czasu inferencji (p95)"),
@@ -205,7 +216,7 @@ def generate_latency_wasm_vs_webgpu(
             webgpu[m]["p95_inference_ms"],
         )
     ]
-    y_max = max(all_vals) * 2.1
+    y_max = max(all_vals) * 2.2
 
     for ax, (metric, panel_label) in zip(axes, panels, strict=True):
         wasm_vals = [wasm[m][metric] for m in models]
@@ -217,7 +228,7 @@ def generate_latency_wasm_vs_webgpu(
             width,
             color=COLOR_WASM,
             edgecolor="#1e3a8a",
-            linewidth=0.6,
+            linewidth=0.55,
             label="WASM SIMD (4 wątki)",
             zorder=3,
         )
@@ -227,7 +238,7 @@ def generate_latency_wasm_vs_webgpu(
             width,
             color=COLOR_WEBGPU,
             edgecolor="#065f46",
-            linewidth=0.6,
+            linewidth=0.55,
             label="WebGPU (JSPI)",
             zorder=3,
         )
@@ -237,7 +248,7 @@ def generate_latency_wasm_vs_webgpu(
         ax.yaxis.set_major_formatter(mticker.FuncFormatter(lambda v, _: fmt_pl(v, 0) if v >= 1 else fmt_pl(v, 1)))
         ax.set_yticks([1, 2, 5, 10, 20, 50, 100, 200, 500, 1000])
         ax.set_xticks(x)
-        ax.set_xticklabels([MODEL_SHORT_LABELS[m] for m in models], fontsize=8.1)
+        ax.set_xticklabels([MODEL_SHORT_LABELS[m] for m in models], fontsize=7.6)
         ax.set_title(panel_label, pad=10)
         style_axes(ax, grid_axis="y")
         ax.grid(which="minor", axis="y", visible=False)
@@ -248,11 +259,11 @@ def generate_latency_wasm_vs_webgpu(
                 label = fmt_pl(h, 0) if h >= 100 else fmt_pl(h, 1)
                 ax.text(
                     bar.get_x() + bar.get_width() / 2,
-                    h * 1.08,
+                    h * 1.09,
                     label,
                     ha="center",
                     va="bottom",
-                    fontsize=7.3,
+                    fontsize=6.3,
                     fontweight="bold",
                     color=COLOR_TEXT,
                 )
@@ -280,116 +291,100 @@ def generate_size_accuracy_fps(
     webgpu: dict[str, dict[str, Any]],
     out_path: Path,
 ) -> None:
-    fig, (ax_acc, ax_fps) = plt.subplots(1, 2, figsize=(11.6, 4.7))
+    fig, (ax_acc, ax_fps) = plt.subplots(1, 2, figsize=(13.2, 5.1))
 
     arch_colors = {
-        "mobilenetv3_small_100": COLOR_MV3,
+        "mobilenetv3_small_100": COLOR_MV3_S,
+        "mobilenetv3_large_100": COLOR_MV3_L,
         "efficientnet_b0": COLOR_EFFNET,
     }
     arch_markers = {
         "mobilenetv3_small_100": "o",
+        "mobilenetv3_large_100": "^",
         "efficientnet_b0": "s",
     }
 
-    # Offset map (dx, dy in points, ha) to guarantee zero label overlap
     acc_offsets: dict[str, tuple[int, int, str]] = {
-        "mobilenetv3_small_100_fp32": (-2, -16, "center"),
-        "mobilenetv3_small_100_fp16": (0, 17, "center"),
-        "mobilenetv3_small_100_int8": (8, -2, "left"),
-        "efficientnet_b0_fp32": (0, -16, "center"),
-        "efficientnet_b0_fp16": (6, 17, "left"),
-        "efficientnet_b0_int8": (8, -2, "left"),
-    }
-
-    fps_offsets: dict[tuple[str, str], tuple[int, int, str]] = {
-        ("wasm", "mobilenetv3_small_100_fp32"): (8, -12, "left"),
-        ("wasm", "mobilenetv3_small_100_fp16"): (7, -7, "left"),
-        ("wasm", "mobilenetv3_small_100_int8"): (-4, 14, "left"),
-        ("wasm", "efficientnet_b0_fp32"): (0, 12, "center"),
-        ("wasm", "efficientnet_b0_fp16"): (6, -12, "left"),
-        ("wasm", "efficientnet_b0_int8"): (-2, -14, "left"),
-        ("webgpu", "mobilenetv3_small_100_fp32"): (4, 18, "center"),
-        ("webgpu", "mobilenetv3_small_100_fp16"): (-6, 13, "center"),
-        ("webgpu", "mobilenetv3_small_100_int8"): (7, 1, "left"),
-        ("webgpu", "efficientnet_b0_fp32"): (0, 13, "center"),
-        ("webgpu", "efficientnet_b0_fp16"): (8, -11, "left"),
-        ("webgpu", "efficientnet_b0_int8"): (7, 1, "left"),
+        "mobilenetv3_small_100_fp32": (0, 18, "center"),
+        "mobilenetv3_small_100_fp16": (-4, 18, "center"),
+        "mobilenetv3_small_100_int8": (10, -2, "left"),
+        "mobilenetv3_large_100_fp32": (0, 20, "center"),
+        "mobilenetv3_large_100_fp16": (4, 18, "left"),
+        "mobilenetv3_large_100_int8": (10, -10, "left"),
+        "efficientnet_b0_fp32": (-10, -20, "center"),
+        "efficientnet_b0_fp16": (8, -20, "left"),
+        "efficientnet_b0_int8": (10, -4, "left"),
     }
 
     # Left panel: Size (MiB) vs Agreement with FP32 (%)
     for arch, ids in ARCH_MODELS.items():
-        sizes = [wasm[m]["size_mib"] for m in ids]
-        agrs = [wasm[m]["fp32_agreement_pct"] if wasm[m]["fp32_agreement_pct"] is not None else 100.0 for m in ids]
+        present = [m for m in ids if m in wasm]
+        if not present:
+            continue
+        sizes = [wasm[m]["size_mib"] for m in present]
+        agrs = [
+            wasm[m]["fp32_agreement_pct"]
+            if wasm[m]["fp32_agreement_pct"] is not None
+            else 100.0
+            for m in present
+        ]
         ax_acc.plot(
             sizes,
             agrs,
             color=arch_colors[arch],
             marker=arch_markers[arch],
-            markersize=7.5,
+            markersize=7.2,
             linewidth=2.0,
-            label=f"{ARCH_LABELS[arch]} (WASM SIMD)",
+            label=f"{ARCH_LABELS[arch]} (WASM)",
             zorder=4,
         )
-        for m, sx, ay in zip(ids, sizes, agrs, strict=True):
+        for m, sx, ay in zip(present, sizes, agrs, strict=True):
             prec = PREC_LABELS[wasm[m]["precision"]]
-            dx, dy, ha = acc_offsets[m]
+            dx, dy, ha = acc_offsets.get(m, (6, 12, "left"))
             ax_acc.annotate(
                 f"{prec}\n{fmt_pl(sx, 2)} MiB | {fmt_pl(ay, 1)}%",
                 (sx, ay),
                 xytext=(dx, dy),
                 textcoords="offset points",
-                fontsize=7.2,
+                fontsize=6.5,
                 ha=ha,
                 va="center",
                 color=COLOR_TEXT,
-                arrowprops={"arrowstyle": "-", "color": "#94a3b8", "lw": 0.6} if abs(dy) >= 15 else None,
-                bbox={"boxstyle": "round,pad=0.18", "facecolor": "#ffffff", "edgecolor": "none", "alpha": 0.9},
+                arrowprops={"arrowstyle": "-", "color": "#94a3b8", "lw": 0.55},
+                bbox={"boxstyle": "round,pad=0.15", "facecolor": "#ffffff", "edgecolor": "none", "alpha": 0.9},
             )
 
-    # Highlight the one case where WebGPU FP16 differs from WASM FP16 agreement
-    eff_fp16_gpu = webgpu["efficientnet_b0_fp16"]["fp32_agreement_pct"]
-    eff_fp16_wasm = wasm["efficientnet_b0_fp16"]["fp32_agreement_pct"]
-    if eff_fp16_gpu is not None and eff_fp16_wasm is not None and abs(eff_fp16_gpu - eff_fp16_wasm) > 0.1:
-        sx = webgpu["efficientnet_b0_fp16"]["size_mib"]
-        ax_acc.scatter(
-            [sx],
-            [eff_fp16_gpu],
-            color=COLOR_WEBGPU,
-            marker="D",
-            s=52,
-            zorder=5,
-            label="EfficientNet-B0 FP16 (WebGPU)",
-        )
-        ax_acc.annotate(
-            f"WebGPU FP16\n{fmt_pl(eff_fp16_gpu, 1)}%",
-            (sx, eff_fp16_gpu),
-            xytext=(9, -12),
-            textcoords="offset points",
-            fontsize=7.1,
-            color="#065f46",
-            fontweight="bold",
-        )
-
+    min_agr = min(
+        (
+            wasm[m]["fp32_agreement_pct"]
+            for m in MODEL_ORDER
+            if m in wasm and wasm[m]["fp32_agreement_pct"] is not None
+        ),
+        default=80.0,
+    )
     ax_acc.set_xlabel("Rozmiar pliku modelu [MiB]")
     ax_acc.set_ylabel("Zgodność z wariantem FP32 [%]")
-    ax_acc.set_xlim(0.2, 18.6)
-    ax_acc.set_ylim(81.5, 104.2)
+    ax_acc.set_xlim(0.2, 19.2)
+    ax_acc.set_ylim(max(0.0, min_agr - 6.0), 104.5)
     ax_acc.set_title("(a) Rozmiar modelu vs zgodność z FP32", pad=10)
     style_axes(ax_acc, grid_axis="both")
-    ax_acc.legend(loc="lower right", frameon=True, facecolor="#f8fafc", edgecolor="#cbd5e1", fontsize=7.9)
+    ax_acc.legend(loc="lower right", frameon=True, facecolor="#f8fafc", edgecolor="#cbd5e1", fontsize=7.6)
 
     # Right panel: Size (MiB) vs Throughput (FPS) for WASM SIMD & WebGPU
     for arch, ids in ARCH_MODELS.items():
-        sizes = [wasm[m]["size_mib"] for m in ids]
-        fps_wasm = [wasm[m]["effective_fps"] for m in ids]
-        fps_gpu = [webgpu[m]["effective_fps"] for m in ids]
+        present = [m for m in ids if m in wasm and m in webgpu]
+        if not present:
+            continue
+        sizes = [wasm[m]["size_mib"] for m in present]
+        fps_wasm = [wasm[m]["effective_fps"] for m in present]
+        fps_gpu = [webgpu[m]["effective_fps"] for m in present]
 
         ax_fps.plot(
             sizes,
             fps_wasm,
             color=arch_colors[arch],
             marker=arch_markers[arch],
-            markersize=7.0,
+            markersize=6.8,
             linewidth=2.0,
             linestyle="-",
             label=f"{ARCH_LABELS[arch]} — WASM",
@@ -400,51 +395,40 @@ def generate_size_accuracy_fps(
             fps_gpu,
             color=arch_colors[arch],
             marker=arch_markers[arch],
-            markersize=6.5,
+            markersize=6.2,
             linewidth=1.8,
             linestyle="--",
             markerfacecolor="#ffffff",
-            markeredgewidth=1.8,
+            markeredgewidth=1.7,
             label=f"{ARCH_LABELS[arch]} — WebGPU",
             zorder=4,
         )
 
-        for m, sx, fw, fg in zip(ids, sizes, fps_wasm, fps_gpu, strict=True):
-            prec = PREC_LABELS[wasm[m]["precision"]]
-            for backend_key, fy in (("wasm", fw), ("webgpu", fg)):
-                dx, dy, ha = fps_offsets[(backend_key, m)]
-                tag = "WASM" if backend_key == "wasm" else "GPU"
-                ax_fps.annotate(
-                    f"{prec} ({tag}): {fmt_pl(fy, 1)}",
-                    (sx, fy),
-                    xytext=(dx, dy),
-                    textcoords="offset points",
-                    fontsize=6.8,
-                    ha=ha,
-                    va="center",
-                    color=COLOR_TEXT if backend_key == "wasm" else COLOR_MUTED,
-                    arrowprops={"arrowstyle": "-", "color": "#cbd5e1", "lw": 0.55} if abs(dy) >= 12 else None,
-                    bbox={"boxstyle": "round,pad=0.16", "facecolor": "#ffffff", "edgecolor": "none", "alpha": 0.92},
-                    zorder=10,
-                )
-
+    max_fps = max(
+        [
+            max(wasm[m]["effective_fps"], webgpu[m]["effective_fps"])
+            for m in MODEL_ORDER
+            if m in wasm and m in webgpu
+        ]
+        or [30.0]
+    )
     ax_fps.set_xlabel("Rozmiar pliku modelu [MiB]")
     ax_fps.set_ylabel("Przepustowość efektywna [FPS]")
-    ax_fps.set_xlim(0.2, 18.8)
-    ax_fps.set_ylim(-1.0, 35.2)
+    ax_fps.set_xlim(0.2, 19.2)
+    ax_fps.set_ylim(-1.0, max_fps * 1.18)
     ax_fps.set_title("(b) Rozmiar modelu vs przepustowość [FPS]", pad=10)
     style_axes(ax_fps, grid_axis="both")
     ax_fps.legend(
         loc="upper center",
         bbox_to_anchor=(0.5, -0.17),
-        ncol=2,
+        ncol=3,
         frameon=True,
         facecolor="#f8fafc",
         edgecolor="#cbd5e1",
-        fontsize=7.8,
+        fontsize=7.6,
     )
 
-    fig.tight_layout(rect=(0.0, 0.06, 1.0, 1.0))
+    fig.tight_layout(rect=(0.0, 0.07, 1.0, 1.0))
     fig.savefig(out_path, dpi=300, bbox_inches="tight", facecolor="#ffffff")
     plt.close(fig)
     print(f"[OK] {out_path.name}")
@@ -463,37 +447,37 @@ def generate_desktop_vs_mobile(
     x = np.arange(len(models))
     width = 0.37
 
-    fig, (ax_lat, ax_fps) = plt.subplots(1, 2, figsize=(11.6, 4.6))
+    fig, (ax_lat, ax_fps) = plt.subplots(1, 2, figsize=(13.4, 4.9))
 
     d_lat = [desktop[m]["mean_inference_ms"] for m in models]
     m_lat = [mobile[m]["mean_inference_ms"] for m in models]
-    b1 = ax_lat.bar(x - width / 2, d_lat, width, color=COLOR_WASM, edgecolor="#1e3a8a", linewidth=0.6, label="PC (WASM SIMD)", zorder=3)
-    b2 = ax_lat.bar(x + width / 2, m_lat, width, color=COLOR_MOBILE, edgecolor="#92400e", linewidth=0.6, label="Smartfon (WASM SIMD)", zorder=3)
+    b1 = ax_lat.bar(x - width / 2, d_lat, width, color=COLOR_WASM, edgecolor="#1e3a8a", linewidth=0.55, label="PC (WASM SIMD)", zorder=3)
+    b2 = ax_lat.bar(x + width / 2, m_lat, width, color=COLOR_MOBILE, edgecolor="#92400e", linewidth=0.55, label="Smartfon (WASM SIMD)", zorder=3)
     ax_lat.set_ylabel("Średni czas inferencji [ms]")
     ax_lat.set_title("Średnie opóźnienie inferencji (PC vs smartfon)", pad=10)
     ax_lat.set_xticks(x)
-    ax_lat.set_xticklabels([MODEL_SHORT_LABELS[m] for m in models], fontsize=8.1)
+    ax_lat.set_xticklabels([MODEL_SHORT_LABELS[m] for m in models], fontsize=7.6)
     ax_lat.set_ylim(0, max(max(d_lat), max(m_lat)) * 1.22)
     style_axes(ax_lat, grid_axis="y")
     for bars in (b1, b2):
         for bar in bars:
             h = bar.get_height()
-            ax_lat.text(bar.get_x() + bar.get_width() / 2, h + ax_lat.get_ylim()[1] * 0.015, fmt_pl(h, 1), ha="center", va="bottom", fontsize=7.4, fontweight="bold")
+            ax_lat.text(bar.get_x() + bar.get_width() / 2, h + ax_lat.get_ylim()[1] * 0.015, fmt_pl(h, 1), ha="center", va="bottom", fontsize=6.4, fontweight="bold")
 
     d_fps = [desktop[m]["effective_fps"] for m in models]
     m_fps = [mobile[m]["effective_fps"] for m in models]
-    b3 = ax_fps.bar(x - width / 2, d_fps, width, color=COLOR_WASM, edgecolor="#1e3a8a", linewidth=0.6, label="PC (WASM SIMD)", zorder=3)
-    b4 = ax_fps.bar(x + width / 2, m_fps, width, color=COLOR_MOBILE, edgecolor="#92400e", linewidth=0.6, label="Smartfon (WASM SIMD)", zorder=3)
+    b3 = ax_fps.bar(x - width / 2, d_fps, width, color=COLOR_WASM, edgecolor="#1e3a8a", linewidth=0.55, label="PC (WASM SIMD)", zorder=3)
+    b4 = ax_fps.bar(x + width / 2, m_fps, width, color=COLOR_MOBILE, edgecolor="#92400e", linewidth=0.55, label="Smartfon (WASM SIMD)", zorder=3)
     ax_fps.set_ylabel("Przepustowość efektywna [FPS]")
     ax_fps.set_title("Przepustowość efektywna (PC vs smartfon)", pad=10)
     ax_fps.set_xticks(x)
-    ax_fps.set_xticklabels([MODEL_SHORT_LABELS[m] for m in models], fontsize=8.1)
+    ax_fps.set_xticklabels([MODEL_SHORT_LABELS[m] for m in models], fontsize=7.6)
     ax_fps.set_ylim(0, max(max(d_fps), max(m_fps)) * 1.22)
     style_axes(ax_fps, grid_axis="y")
     for bars in (b3, b4):
         for bar in bars:
             h = bar.get_height()
-            ax_fps.text(bar.get_x() + bar.get_width() / 2, h + ax_fps.get_ylim()[1] * 0.015, fmt_pl(h, 1), ha="center", va="bottom", fontsize=7.4, fontweight="bold")
+            ax_fps.text(bar.get_x() + bar.get_width() / 2, h + ax_fps.get_ylim()[1] * 0.015, fmt_pl(h, 1), ha="center", va="bottom", fontsize=6.4, fontweight="bold")
 
     handles, labels = ax_lat.get_legend_handles_labels()
     fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, 1.02), ncol=2, frameon=True, facecolor="#f8fafc", edgecolor="#cbd5e1")
@@ -566,11 +550,10 @@ def generate_live_session_timeline(samples: list[dict[str, Any]], out_path: Path
     style_axes(ax_eng, grid_axis="x")
     ax_eng.legend(loc="lower right", ncol=3, frameon=True, facecolor="#ffffff", edgecolor="#cbd5e1", fontsize=7.8)
 
-    # Emotion strip timeline
     seen_emotions: list[str] = []
     for idx in range(len(samples)):
         t0 = times[idx]
-        t1 = times[idx + 1] if idx + 1 < len(times) else t0 + (np.median(np.diff(times)) if len(times) > 1 else 0.25)
+        t1 = times[idx + 1] if idx + 1 < len(samples) else t0 + (np.median(np.diff(times)) if len(times) > 1 else 0.25)
         emo = samples[idx]["emotion_pl"]
         color = EMOTION_COLORS.get(emo, "#cbd5e1")
         ax_emo.axvspan(t0, t1, color=color, linewidth=0)
@@ -592,7 +575,7 @@ def generate_live_session_timeline(samples: list[dict[str, Any]], out_path: Path
             handles=patches,
             loc="upper center",
             bbox_to_anchor=(0.5, -0.58),
-            ncol=min(7, len(patches)),
+            ncol=min(5, len(patches)),
             frameon=False,
             fontsize=8.0,
         )
