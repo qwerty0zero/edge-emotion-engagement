@@ -1,7 +1,8 @@
 # Środowisko pomiarowe i weryfikacja uruchomieniowa
 
-Data pomiarów: **28 grudnia 2026 r.**  
+Ostatnia aktualizacja: **29 grudnia 2026 r.** (wersja **v2**: 5 klas emocji, RAF-DB + AffectNet HQ, 3 architektury / 9 modeli ONNX, wyrównanie wycinka twarzy po linii oczu, stabilizacja emocji EMA + histereza).  
 Adres produkcyjny: **https://edge-engage.wokk.workers.dev/** (Cloudflare Workers Static Assets)  
+Lokalny podgląd produkcyjny (`dist/`): `http://localhost:4173/` (`bun run preview -- --port 4173 --strictPort`)  
 Materiał testowy benchmarku: `/demo/ravdess_emotions.mp4` (RAVDESS, licencja CC BY-NC-SA 4.0, rozdzielczość `1280×720`, długość `00:31`, krok próbkowania `250 ms`, `124` klatki, rozgrzewka `10` iteracji).
 
 ---
@@ -14,74 +15,39 @@ Materiał testowy benchmarku: `/demo/ravdess_emotions.mp4` (RAVDESS, licencja CC
 | Procesor (CPU) | AMD Ryzen 5 7500F (6 rdzeni / 12 wątków) |
 | Pamięć operacyjna (RAM) | 32 GB (31,4 GB dostępne dla systemu) |
 | Karta graficzna (GPU) | NVIDIA GeForce RTX 3080 (10 240 MiB VRAM) |
-| Sterownik GPU | NVIDIA 617.42 (WDDM 32.0.16.1742) |
-| Przeglądarka | Google Chrome `159.0.8154.113` (64-bit) |
-| `navigator.userAgent` | `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36` |
-| `window.crossOriginIsolated` | `true` (aktywny `SharedArrayBuffer`) |
-| `navigator.hardwareConcurrency` | `12` |
-| Liczba wątków ORT WASM (`numThreads`) | `4` (limit aplikacji `Math.min(4, hardwareConcurrency)`) |
-| `navigator.gpu` (WebGPU) | `true` (sprzętowa akceleracja aktywna; `6/6 PASS` oraz przyspieszenie 3,1×–3,6× w FP16/FP32) |
-| Adapter WebGPU / `shader-f16` | `vendor: "nvidia"`, `architecture: "ampere"`, `isFallbackAdapter: false`, `subgroupMinSize/MaxSize: 32`, **`shader-f16`: wspierane** (22 funkcje WebGPU, `maxBufferSize: 2 GiB`, WebGPU w Dedicated Worker: aktywne); ANGLE renderer: `NVIDIA GeForce RTX 3080 (0x00002206) Direct3D11` |
-| Zapis sesji na żywo | `docs/benchmarks/live_session.{json,csv}` (`28.12.2026`, `81,93 s`, `322` próbki, `mobilenetv3_small_100_int8` / `WASM SIMD`, śr. `6,57 ms`, `p95` `7,70 ms`, śr. zaangażowanie `82%`, wykres `docs/charts/04_live_session_timeline.png`) |
+| Przeglądarka | Google Chrome `159` (Windows) |
+| Środowisko ML | Python `3.14.0`, PyTorch `2.16.0+cu132`, CUDA `13.2`, `timm 1.0.32`, `albumentations 2.0.8` |
+| Środowisko Web | `bun 1.5.0`, Vite `8.4.6`, React `19.3.1`, TypeScript `~7.1.2`, `onnxruntime-web 1.31.1`, `@mediapipe/tasks-vision 1.5.0` |
+| Weryfikacja automatyczna v2 | `bun test`: **48/48 PASS** (841 asercji), `check`/`lint`/`fmt:check`/`build`: **0 błędów** |
+| Modele v2 w `public/models/` | **9 plików `.onnx`** (każdy `< 25 MiB`, SHA-256 = `ml-pipeline/artifacts/onnx/`), domyślny: **`mobilenetv3_small_100_fp32`** |
+| Izolacja i GPU (pomiar v2) | `crossOriginIsolated=true \| hardwareConcurrency=12 \| navigator.gpu=true`, **0** błędów JS, **0 KB** sieci |
+| Test parytetu v2 (`golden_samples.json`) | **14/18 PASS** (`FP32/FP16`: **12/12 PASS**, `EffNet INT8`: **2/2 PASS**, `MV3-S/L INT8`: `4/5` na granicznej próbce `test_0003_aligned.jpg`; **0** NaN) |
+| Benchmark PC v2 (`WASM SIMD`) | `docs/benchmarks/desktop_wasm.{csv,json}` (`29.12.2026`, `30,1 s`, `9` modeli, śr. MediaPipe `29,43 ms`) |
+| Benchmark PC v2 (`WebGPU JSPI`) | `docs/benchmarks/desktop_webgpu.{csv,json}` (`29.12.2026`, `188,4 s`, `9` modeli, śr. MediaPipe `32,54 ms`) |
+| Zrzuty ekranu v2 | `docs/screenshots/01_parity_test.png`, `02_desktop_wasm.png`, `03_desktop_webgpu.png` |
+| Zapis sesji na żywo (v2, lokalnie) | `docs/benchmarks/live_session.{json,csv}` (`29.12.2026`, `92,01 s`, `362` próbki, `mobilenetv3_small_100_int8` / `WASM SIMD`, śr. `6,46 ms`, `p95` `7,79 ms`, śr. zaang. `81%`, wszystkie 5 klas, dominująca: `Neutralny`, zdarzenia: `11× odwrócenie wzroku`, `1× zmęczenie`, `1× brak twarzy`) |
 
 ---
 
 ## 2. Stanowisko mobilne (Smartfon — iPhone 14 Pro)
-
-Pomiary wykonano na **https://edge-engage.wokk.workers.dev/** w dniu **28 grudnia 2026 r.** na tym samym materiale wideo `/demo/ravdess_emotions.mp4` (`1280×720`, `31 s`, `124` próbki, krok `250 ms`, rozgrzewka `10` iteracji).
 
 | Parametr | Wartość |
 |---|---|
 | Model urządzenia | Apple iPhone 14 Pro (256 GB) |
 | Układ SoC / GPU | Apple A16 Bionic (6 rdzeni CPU / 5 rdzeni GPU) |
 | Pamięć RAM | 6 GB LPDDR5 |
-| System operacyjny | iOS `27.2.1` |
-| Przeglądarka | Safari (WebKit) |
+| System operacyjny / Przeglądarka | iOS `27.2.1` / Safari (WebKit) |
 | `window.crossOriginIsolated` | `true` (aktywny `SharedArrayBuffer`) |
 | `numThreads` (ORT WASM) | `4` (limit aplikacji `Math.min(4, hardwareConcurrency)`) |
-| `navigator.gpu` (WebGPU) | `true` (natywne WebGPU aktywne — `actualBackend: "webgpu"` dla wszystkich 6 modeli) |
-| Wyniki benchmarku (WASM SIMD) | `docs/benchmarks/mobile_wasm.csv` (`exportedAt: 2026-12-28T02:23:34.110Z`) |
-| Wyniki benchmarku (WebGPU) | `docs/benchmarks/mobile_webgpu.csv` (`exportedAt: 2026-12-28T02:25:07.650Z`) |
+| `navigator.gpu` (WebGPU) | `true` |
+| Wyniki v2 (`WASM SIMD`, 9 modeli) | `docs/benchmarks/mobile_wasm.{csv,json}` (`29.12.2026`, `exportedAt: 2026-12-29T20:51:48.349Z`, śr. MediaPipe `26,70 ms`, brak błędów/fallbacków) |
+| Wyniki v2 (`WebGPU`, 9 modeli) | `docs/benchmarks/mobile_webgpu.{csv,json}` (`29.12.2026`, `exportedAt: 2026-12-29T20:54:19.013Z`, śr. MediaPipe `25,62 ms`, `actualBackend: "webgpu"` dla wszystkich 9 modeli, brak błędów) |
 
 ---
 
-## 3. Zimny start vs ciepły start (`disk cache`)
+## 3. Nagłówki bezpieczeństwa i weryfikacja Privacy-by-Design
 
-Pomiar wykonany na żywo na `https://edge-engage.wokk.workers.dev/` (Chrome 159, brak dławienia sieci i CPU, kompresja `zstd` po stronie Cloudflare Workers Static Assets).
-
-| Parametr | Zimny start (`ignoreCache: true`) | Ciepły start (`ignoreCache: false`) |
-|---|---:|---:|
-| Liczba żądań startowych | 6 | 6 |
-| Żądania zewnętrzne | **0** | **0** |
-| Status `/` i `/favicon.svg` | `200 OK` | `304 Not Modified` (walidacja `ETag`) |
-| Status `/assets/*.js`, `/assets/*.css` | `200 OK` | `200` z lokalnego `disk cache` (`immutable`) |
-| Transfer początkowy (`zstd`, 6 zasobów) | **122 456 B (~119,6 KiB)** | tylko nagłówki rewalidacji `304` (2 pliki) |
-| TTFB | **15 ms** | **14 ms** |
-| LCP | **181 ms** | **171 ms** |
-| CLS | **0,00** | **0,00** |
-| Błędy JS w konsoli | **0** | **0** |
-
-### Szczegóły zasobów i polityka buforowania
-
-| Zasób | Rozmiar na łączu (`zstd`) | `Cache-Control` | Strategia ładowania |
-|---|---:|---|---|
-| `/` (`text/html`) | 385 B | `public, max-age=0, must-revalidate` | Start |
-| `/assets/index-Dx-Nqj1s.js` | 27 721 B (27,1 KiB) | `public, max-age=31536000, immutable` | Start |
-| `/assets/vendor-react-Uvq4UdJR.js` | 69 246 B (67,6 KiB) | `public, max-age=31536000, immutable` | Start |
-| `/assets/ml-jzA1s5L-.js` | 12 377 B (12,1 KiB) | `public, max-age=31536000, immutable` | Start |
-| `/assets/index-nKeokkdA.css` | 11 271 B (11,0 KiB) | `public, max-age=31536000, immutable` | Start |
-| `/favicon.svg` | 1 456 B (1,4 KiB) | `public, max-age=0, must-revalidate` | Start |
-| `/models/model_meta.json` | 508 B | `public, max-age=604800` | Leniwie |
-| `/ort/ort-wasm-simd-threaded.wasm` | 3 392 329 B (3,24 MiB)* | `public, max-age=604800` | Leniwie (Web Worker) |
-| `/ort/ort-wasm-simd-threaded.jspi.wasm` | 3 981 472 B (3,80 MiB)* | `public, max-age=604800` | Leniwie (Web Worker, WebGPU) |
-
-*\* Rozmiar nieskompresowany na dysku: odpowiednio `14,16 MiB` (`wasm`) i `17,09 MiB` (`jspi`).*
-
----
-
-## 4. Nagłówki bezpieczeństwa i weryfikacja Privacy-by-Design
-
-Odpowiedź `GET https://edge-engage.wokk.workers.dev/` (`cf-cache-status: HIT`, `cf-ray: a70cff8c4cbcc405-WAW`, `server: cloudflare`):
+Konfiguracja w `edge-web-app/public/_headers` (i `vite.config.ts` dla `preview`/`dev`):
 
 - `Cross-Origin-Opener-Policy: same-origin`
 - `Cross-Origin-Embedder-Policy: require-corp`
@@ -90,7 +56,7 @@ Odpowiedź `GET https://edge-engage.wokk.workers.dev/` (`cf-cache-status: HIT`, 
 - `Referrer-Policy: strict-origin-when-cross-origin`
 - `Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'`
 
-**Wynik audytu sieciowego (wszystkie 4 fazy: start, test parytetu 12/12, benchmark WASM SIMD, benchmark WebGPU):**
-- Łączna liczba żądań karty aplikacji: **84**
-- Żądania do domen zewnętrznych: **0**
-- Dowód działania CSP w konsoli: próba wysyłki telemetrii przez bibliotekę MediaPipe (`https://odml.pa.googleapis.com/v1/log`) została natychmiast zablokowana przez dyrektywę `connect-src 'self' blob: data:`.
+**Polityka Privacy-by-Design (potwierdzona w testach v1 i v2):**
+- **0** żądań do domen zewnętrznych podczas uruchomienia, testu parytetu i benchmarków.
+- Próba wysyłki telemetrii przez bibliotekę MediaPipe (`https://odml.pa.googleapis.com/v1/log`) jest natychmiast blokowana przez `connect-src 'self' blob: data:`.
+- Wszystkie 9 modeli `.onnx` (`1,70–16,34 MiB`) mieszczą się poniżej limitu Cloudflare Workers Static Assets (`25 MiB` na plik).
