@@ -114,19 +114,24 @@ Weryfikacja zgodności inferencji w przeglądarce względem wzorcowych prawdopod
 
 ---
 
-## Tabela 6. Zimny start vs ciepły start i bezpieczeństwo (`GET /`, pomiar produkcyjny v1)
+## Tabela 6. Zimny start vs ciepły start i bezpieczeństwo (`GET /`, pomiar produkcyjny v2)
 
-| Metryka | Zimny start | Ciepły start (`disk cache`) |
+Źródło: telemetria na żywo Chrome DevTools / CDP na `https://edge-engage.wokk.workers.dev/` (`29.12.2026`, `21:09–21:11 UTC`, Chrome `159`, Cloudflare Edge `WAW`, `h3` / `zstd`, izolowany kontekst przeglądarki).
+
+| Metryka | Zimny start (`ignoreCache`) | Ciepły start (`disk cache`) |
 |---|---:|---:|
 | Żądania startowe / zewnętrzne | 6 / **0** | 6 / **0** |
-| Transfer początkowy (`zstd`) | **122 456 B (~119,6 KiB)** | 2 rewalidacje `304` + 4 trafienia `immutable` |
-| TTFB | 15 ms | 14 ms |
-| LCP | 181 ms | 171 ms |
-| CLS | 0,00 | 0,00 |
+| Transfer początkowy (`zstd`) | **123 722 B (~120,8 KiB)** | 2 rewalidacje `304` + 4 trafienia `immutable` |
+| TTFB | **27 ms** | **31 ms** |
+| LCP | **218 ms** | **195 ms** |
+| Maks. ścieżka krytyczna | 133 ms | 106 ms |
+| CLS | **0,00** | **0,00** |
 | `crossOriginIsolated` | `true` | `true` |
-| Błędy JS w konsoli | 0 | 0 |
-| Nagłówki izolacji | `COOP: same-origin`, `COEP: require-corp`, `CORP: same-origin` | — |
-| Polityka `CSP` (`connect-src`) | `'self' blob: data:` (zablokowana telemetria `odml.pa.googleapis.com`) | — |
+| Błędy JS w konsoli (cała sesja: 68 żądań / 0 zewn.) | **0** | **0** |
+| Nagłówki izolacji (`GET /`) | `COOP: same-origin`, `COEP: require-corp`, `CORP: same-origin` | — |
+| Polityka `CSP` (`connect-src`) | `'self' blob: data:` (zablokowana telemetria `odml.pa.googleapis.com/v1/log`) | — |
+
+*Uwaga: Test parytetu na produkcji (`golden_samples.json`, 18 uruchomień, `11 s`) potwierdził identyczny wynik **14/18 PASS, 0 NaN** jak w pomiarze lokalnym (`FP32/FP16`: 12/12 PASS, `EffNet INT8`: 2/2 PASS).*
 
 ---
 

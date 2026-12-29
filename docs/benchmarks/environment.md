@@ -24,7 +24,7 @@ Materiał testowy benchmarku: `/demo/ravdess_emotions.mp4` (RAVDESS, licencja CC
 | Test parytetu v2 (`golden_samples.json`) | **14/18 PASS** (`FP32/FP16`: **12/12 PASS**, `EffNet INT8`: **2/2 PASS**, `MV3-S/L INT8`: `4/5` na granicznej próbce `test_0003_aligned.jpg`; **0** NaN) |
 | Benchmark PC v2 (`WASM SIMD`) | `docs/benchmarks/desktop_wasm.{csv,json}` (`29.12.2026`, `30,1 s`, `9` modeli, śr. MediaPipe `29,43 ms`) |
 | Benchmark PC v2 (`WebGPU JSPI`) | `docs/benchmarks/desktop_webgpu.{csv,json}` (`29.12.2026`, `188,4 s`, `9` modeli, śr. MediaPipe `32,54 ms`) |
-| Zrzuty ekranu v2 | `docs/screenshots/01_parity_test.png`, `02_desktop_wasm.png`, `03_desktop_webgpu.png` |
+| Zrzuty ekranu v2 | `docs/screenshots/01_parity_test.png`, `02_desktop_wasm.png`, `03_desktop_webgpu.png`, `04_devtools_network_headers.png`, `05_devtools_console_isolation.png` |
 | Zapis sesji na żywo (v2, lokalnie) | `docs/benchmarks/live_session.{json,csv}` (`29.12.2026`, `92,01 s`, `362` próbki, `mobilenetv3_small_100_int8` / `WASM SIMD`, śr. `6,46 ms`, `p95` `7,79 ms`, śr. zaang. `81%`, wszystkie 5 klas, dominująca: `Neutralny`, zdarzenia: `11× odwrócenie wzroku`, `1× zmęczenie`, `1× brak twarzy`) |
 
 ---
