@@ -41,9 +41,9 @@ const makeSample = (
   eyesScore: 0.95,
   status: "Wysokie",
   activeEvent: null,
-  dominantEmotion: { id: 6, en: "Neutral", pl: "Neutralny" },
+  dominantEmotion: { id: 4, en: "Neutral", pl: "Neutralny" },
   dominantEmotionProb: 0.65,
-  probs: [0.05, 0.02, 0.01, 0.15, 0.08, 0.04, 0.65],
+  probs: [0.05, 0.18, 0.08, 0.04, 0.65],
   headPose: { yaw: -4, pitch: 2, roll: 0 },
   blinkScore: 0.05,
   eyesClosedDurationMs: 0,
@@ -63,7 +63,7 @@ const buildCompletedSession = (
     samples,
     events,
     durationMs,
-    "mobilenetv3_small_100_int8",
+    "mobilenetv3_small_100_fp32",
     "wasm",
   );
   return {
@@ -129,7 +129,7 @@ describe("reportHelpers formatters", () => {
 });
 
 describe("computeReportMetrics", () => {
-  test("computes zones, valid-frame component averages, normalized 7 emotions, and event breakdown", () => {
+  test("computes zones, valid-frame component averages, normalized 5 emotions, and event breakdown", () => {
     const samples: TimelineSample[] = [
       makeSample(0, {
         scorePct: 84,
@@ -137,7 +137,7 @@ describe("computeReportMetrics", () => {
         emotionScore: 0.8,
         poseScore: 0.9,
         eyesScore: 1.0,
-        dominantEmotion: { id: 6, en: "Neutral", pl: "Neutralny" },
+        dominantEmotion: { id: 4, en: "Neutral", pl: "Neutralny" },
       }),
       makeSample(1000, {
         scorePct: 76,
@@ -145,7 +145,7 @@ describe("computeReportMetrics", () => {
         emotionScore: 0.7,
         poseScore: 0.8,
         eyesScore: 0.9,
-        dominantEmotion: { id: 3, en: "Happiness", pl: "Szczęście" },
+        dominantEmotion: { id: 1, en: "Happiness", pl: "Szczęście" },
       }),
       makeSample(2000, {
         scorePct: 55,
@@ -154,7 +154,7 @@ describe("computeReportMetrics", () => {
         poseScore: 0.4,
         eyesScore: 0.8,
         activeEvent: "distraction",
-        dominantEmotion: { id: 4, en: "Sadness", pl: "Smutek" },
+        dominantEmotion: { id: 2, en: "Sadness", pl: "Smutek" },
       }),
       makeSample(3000, {
         scorePct: 30,
@@ -163,7 +163,7 @@ describe("computeReportMetrics", () => {
         poseScore: 0.2,
         eyesScore: 0.5,
         activeEvent: "fatigue",
-        dominantEmotion: { id: 6, en: "Neutral", pl: "Neutralny" },
+        dominantEmotion: { id: 4, en: "Neutral", pl: "Neutralny" },
       }),
       makeSample(4000, {
         faceDetected: false,
@@ -197,7 +197,7 @@ describe("computeReportMetrics", () => {
     expect(metrics.componentAverages.meanSPose).toBeCloseTo(0.575, 5);
     expect(metrics.componentAverages.meanSEyes).toBeCloseTo(0.8, 5);
 
-    // Fixed 7-emotion order and exact sum of 100%
+    // Fixed 5-emotion order and exact sum of 100%
     expect(metrics.emotionBreakdown.hasEmotionData).toBe(true);
     expect(metrics.emotionBreakdown.items.map((i) => i.pl)).toEqual([
       "Neutralny",
@@ -205,8 +205,6 @@ describe("computeReportMetrics", () => {
       "Zaskoczenie",
       "Smutek",
       "Złość",
-      "Strach",
-      "Wstręt",
     ]);
     const pctSum = metrics.emotionBreakdown.items.reduce(
       (acc, i) => acc + i.pct,
@@ -274,7 +272,7 @@ describe("computeReportMetrics", () => {
       makeSample(0, {
         scorePct: 88,
         status: "Wysokie",
-        dominantEmotion: { id: 3, en: "Happiness", pl: "Szczęście" },
+        dominantEmotion: { id: 1, en: "Happiness", pl: "Szczęście" },
       }),
     ];
     const session = buildCompletedSession(samples, 250);
@@ -325,7 +323,7 @@ describe("timeline geometry helpers", () => {
       if (i < 600) {
         samples.push(
           makeSample(i * 250, {
-            dominantEmotion: { id: 6, en: "Neutral", pl: "Neutralny" },
+            dominantEmotion: { id: 4, en: "Neutral", pl: "Neutralny" },
           }),
         );
       } else if (i < 900) {
@@ -339,7 +337,7 @@ describe("timeline geometry helpers", () => {
       } else {
         samples.push(
           makeSample(i * 250, {
-            dominantEmotion: { id: 3, en: "Happiness", pl: "Szczęście" },
+            dominantEmotion: { id: 1, en: "Happiness", pl: "Szczęście" },
           }),
         );
       }

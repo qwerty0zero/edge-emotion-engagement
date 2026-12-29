@@ -17,9 +17,9 @@ const makeSample = (
   eyesScore: 1,
   status: "Wysokie",
   activeEvent: null,
-  dominantEmotion: { id: 6, en: "Neutral", pl: "Neutralny" },
+  dominantEmotion: { id: 4, en: "Neutral", pl: "Neutralny" },
   dominantEmotionProb: 0.82,
-  probs: [0.02, 0.01, 0.01, 0.08, 0.04, 0.02, 0.82],
+  probs: [0.02, 0.1, 0.04, 0.02, 0.82],
   headPose: { yaw: -2, pitch: 1, roll: 0 },
   blinkScore: 0.05,
   eyesClosedDurationMs: 0,
@@ -35,7 +35,7 @@ describe("sessionMetrics", () => {
       [],
       [],
       0,
-      "mobilenetv3_small_100_int8",
+      "mobilenetv3_small_100_fp32",
       "wasm",
     );
     expect(summary.totalSamples).toBe(0);
@@ -100,14 +100,14 @@ describe("sessionMetrics", () => {
         scorePct: 80,
         status: "Wysokie",
         inferenceMs: 10,
-        dominantEmotion: { id: 3, en: "Happiness", pl: "Szczęście" },
+        dominantEmotion: { id: 1, en: "Happiness", pl: "Szczęście" },
       }),
       makeSample(500, {
         scorePct: 55,
         status: "Średnie",
         activeEvent: "distraction",
         inferenceMs: 12,
-        dominantEmotion: { id: 3, en: "Happiness", pl: "Szczęście" },
+        dominantEmotion: { id: 1, en: "Happiness", pl: "Szczęście" },
       }),
       makeSample(750, {
         scorePct: 0,
@@ -124,7 +124,7 @@ describe("sessionMetrics", () => {
       samples,
       events,
       1000,
-      "mobilenetv3_small_100_int8",
+      "mobilenetv3_small_100_fp32",
       "webgpu",
     );
 

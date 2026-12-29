@@ -16,9 +16,9 @@ const makeSample = (
   eyesScore: 1,
   status: "Wysokie",
   activeEvent: null,
-  dominantEmotion: { id: 6, en: "Neutral", pl: "Neutralny" },
+  dominantEmotion: { id: 4, en: "Neutral", pl: "Neutralny" },
   dominantEmotionProb: 0.82,
-  probs: [0.02, 0.01, 0.01, 0.08, 0.04, 0.02, 0.82],
+  probs: [0.02, 0.1, 0.04, 0.02, 0.82],
   headPose: { yaw: 3, pitch: -2, roll: 0 },
   blinkScore: 0.1,
   eyesClosedDurationMs: 0,
@@ -98,7 +98,7 @@ describe("generateXaiInsight", () => {
       makeSample({
         status: "Średnie",
         scorePct: 55,
-        dominantEmotion: { id: 4, en: "Sadness", pl: "Smutek" },
+        dominantEmotion: { id: 2, en: "Sadness", pl: "Smutek" },
         dominantEmotionProb: 0.54,
       }),
     );
@@ -110,7 +110,7 @@ describe("generateXaiInsight", () => {
       makeSample({
         status: "Niskie",
         scorePct: 32,
-        dominantEmotion: { id: 5, en: "Anger", pl: "Złość" },
+        dominantEmotion: { id: 3, en: "Anger", pl: "Złość" },
         dominantEmotionProb: 0.61,
       }),
     );

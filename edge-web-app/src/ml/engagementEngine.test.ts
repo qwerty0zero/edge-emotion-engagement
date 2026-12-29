@@ -9,20 +9,23 @@ import {
   resolveEngagementStatus,
 } from "./engagementEngine";
 
+// Canonical 5-class order: 0: Surprise, 1: Happiness, 2: Sadness, 3: Anger, 4: Neutral
 const oneHot = (classIdx: number): number[] => {
-  const probs = [0, 0, 0, 0, 0, 0, 0];
+  const probs = [0, 0, 0, 0, 0];
   probs[classIdx] = 1;
   return probs;
 };
 
 describe("ENGAGEMENT_CONFIG & pure scoring helpers", () => {
-  test("emotion weights match RAF-DB specification and sum properly", () => {
+  test("emotion weights match unified 5-class specification", () => {
     expect(ENGAGEMENT_CONFIG.emotionWeights).toEqual([
-      0.8, 0.35, 0.25, 0.9, 0.4, 0.3, 0.85,
+      0.8, 0.9, 0.4, 0.3, 0.85,
     ]);
-    expect(computeEmotionScore(oneHot(3))).toBeCloseTo(0.9, 6); // Happiness
-    expect(computeEmotionScore(oneHot(6))).toBeCloseTo(0.85, 6); // Neutral
-    expect(computeEmotionScore(oneHot(2))).toBeCloseTo(0.25, 6); // Disgust
+    expect(computeEmotionScore(oneHot(0))).toBeCloseTo(0.8, 6); // Surprise
+    expect(computeEmotionScore(oneHot(1))).toBeCloseTo(0.9, 6); // Happiness
+    expect(computeEmotionScore(oneHot(2))).toBeCloseTo(0.4, 6); // Sadness
+    expect(computeEmotionScore(oneHot(3))).toBeCloseTo(0.3, 6); // Anger
+    expect(computeEmotionScore(oneHot(4))).toBeCloseTo(0.85, 6); // Neutral
     expect(computeEmotionScore(null)).toBe(0);
   });
 
@@ -35,7 +38,6 @@ describe("ENGAGEMENT_CONFIG & pure scoring helpers", () => {
     );
     expect(computePoseScore({ yaw: 45, pitch: 0, roll: 0 })).toBe(0);
     expect(computePoseScore({ yaw: -60, pitch: 0, roll: 0 })).toBe(0);
-    // Minimum across both axes
     expect(computePoseScore({ yaw: 32.5, pitch: 35, roll: 0 })).toBe(0);
   });
 
@@ -67,7 +69,7 @@ describe("EngagementEngine stateful behavior", () => {
     const res = engine.update({
       timestampMs: 0,
       faceDetected: true,
-      probs: oneHot(6), // Neutral: 0.85
+      probs: oneHot(4), // Neutral: 0.85
       headPose: { yaw: 2, pitch: -1, roll: 0 },
       blinkScore: 0.1,
     });
@@ -84,14 +86,14 @@ describe("EngagementEngine stateful behavior", () => {
     engine.update({
       timestampMs: 0,
       faceDetected: true,
-      probs: oneHot(6),
+      probs: oneHot(4),
       headPose: { yaw: 0, pitch: 0, roll: 0 },
       blinkScore: 0.1,
     });
     const res20 = engine.update({
       timestampMs: 100,
       faceDetected: true,
-      probs: oneHot(6),
+      probs: oneHot(4),
       headPose: { yaw: 20, pitch: 0, roll: 0 },
       blinkScore: 0.1,
     });
@@ -101,7 +103,7 @@ describe("EngagementEngine stateful behavior", () => {
     const res34 = engine.update({
       timestampMs: 200,
       faceDetected: true,
-      probs: oneHot(6),
+      probs: oneHot(4),
       headPose: { yaw: 34, pitch: 0, roll: 0 },
       blinkScore: 0.1,
     });
@@ -111,7 +113,7 @@ describe("EngagementEngine stateful behavior", () => {
     const res45 = engine.update({
       timestampMs: 300,
       faceDetected: true,
-      probs: oneHot(6),
+      probs: oneHot(4),
       headPose: { yaw: 45, pitch: 0, roll: 0 },
       blinkScore: 0.1,
     });
@@ -124,14 +126,14 @@ describe("EngagementEngine stateful behavior", () => {
     engine.update({
       timestampMs: 1000,
       faceDetected: true,
-      probs: oneHot(6),
+      probs: oneHot(4),
       headPose: { yaw: 0, pitch: 0, roll: 0 },
       blinkScore: 0.85,
     });
     const blink04 = engine.update({
       timestampMs: 1400,
       faceDetected: true,
-      probs: oneHot(6),
+      probs: oneHot(4),
       headPose: { yaw: 0, pitch: 0, roll: 0 },
       blinkScore: 0.85,
     });
@@ -141,7 +143,7 @@ describe("EngagementEngine stateful behavior", () => {
     const blink11 = engine.update({
       timestampMs: 2100,
       faceDetected: true,
-      probs: oneHot(6),
+      probs: oneHot(4),
       headPose: { yaw: 0, pitch: 0, roll: 0 },
       blinkScore: 0.85,
     });
@@ -151,7 +153,7 @@ describe("EngagementEngine stateful behavior", () => {
     const fatigue15 = engine.update({
       timestampMs: 2500,
       faceDetected: true,
-      probs: oneHot(6),
+      probs: oneHot(4),
       headPose: { yaw: 0, pitch: 0, roll: 0 },
       blinkScore: 0.85,
     });
@@ -162,7 +164,7 @@ describe("EngagementEngine stateful behavior", () => {
     const fatigue32 = engine.update({
       timestampMs: 4200,
       faceDetected: true,
-      probs: oneHot(6),
+      probs: oneHot(4),
       headPose: { yaw: 0, pitch: 0, roll: 0 },
       blinkScore: 0.85,
     });
@@ -170,11 +172,10 @@ describe("EngagementEngine stateful behavior", () => {
     expect(fatigue32.eyesScore).toBe(0);
     expect(fatigue32.activeEvent).toBe("fatigue");
 
-    // Reopening eyes immediately resets blink streak
     const reopened = engine.update({
       timestampMs: 4300,
       faceDetected: true,
-      probs: oneHot(6),
+      probs: oneHot(4),
       headPose: { yaw: 0, pitch: 0, roll: 0 },
       blinkScore: 0.1,
     });
@@ -188,12 +189,11 @@ describe("EngagementEngine stateful behavior", () => {
     const initial = engine.update({
       timestampMs: 0,
       faceDetected: true,
-      probs: oneHot(3), // Happiness
+      probs: oneHot(1), // Happiness
       headPose: { yaw: 0, pitch: 0, roll: 0 },
       blinkScore: 0.05,
     });
 
-    // First missing frame starts timer
     const missingStart = engine.update({
       timestampMs: 1000,
       faceDetected: false,
@@ -205,7 +205,6 @@ describe("EngagementEngine stateful behavior", () => {
     expect(missingStart.activeEvent).toBeNull();
     expect(missingStart.smoothedScore).toBeCloseTo(initial.smoothedScore, 6);
 
-    // Still within 2000 ms grace window
     const missingGrace = engine.update({
       timestampMs: 2800,
       faceDetected: false,
@@ -217,7 +216,6 @@ describe("EngagementEngine stateful behavior", () => {
     expect(missingGrace.activeEvent).toBeNull();
     expect(missingGrace.smoothedScore).toBeCloseTo(initial.smoothedScore, 6);
 
-    // Beyond 2000 ms -> rawScore = 0, status = 'Brak twarzy', EMA decays
     const missingLost = engine.update({
       timestampMs: 3100,
       faceDetected: false,
@@ -234,11 +232,10 @@ describe("EngagementEngine stateful behavior", () => {
       6,
     );
 
-    // Return to frame resets missing duration
     const recovered = engine.update({
       timestampMs: 3500,
       faceDetected: true,
-      probs: oneHot(3),
+      probs: oneHot(1),
       headPose: { yaw: 0, pitch: 0, roll: 0 },
       blinkScore: 0.1,
     });
@@ -252,14 +249,14 @@ describe("EngagementEngine stateful behavior", () => {
     const first = engine.update({
       timestampMs: 0,
       faceDetected: true,
-      probs: oneHot(3), // 0.90
+      probs: oneHot(1), // Happiness 0.90
       headPose: { yaw: 0, pitch: 0, roll: 0 },
       blinkScore: 0.1,
     });
     const second = engine.update({
       timestampMs: 100,
       faceDetected: true,
-      probs: oneHot(2), // Disgust 0.25
+      probs: oneHot(3), // Anger 0.30
       headPose: { yaw: 45, pitch: 0, roll: 0 },
       blinkScore: 0.1,
     });
@@ -270,11 +267,10 @@ describe("EngagementEngine stateful behavior", () => {
     const afterReset = engine.update({
       timestampMs: 0,
       faceDetected: true,
-      probs: oneHot(2),
+      probs: oneHot(3),
       headPose: { yaw: 45, pitch: 0, roll: 0 },
       blinkScore: 0.1,
     });
-    // After reset, EMA equals rawScore directly (no carryover from prior run)
     expect(afterReset.smoothedScore).toBeCloseTo(afterReset.rawScore, 6);
   });
 });

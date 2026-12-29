@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import type { ModelId, TimelineSample } from "../../ml";
+import type { ModelArchitecture, ModelId, TimelineSample } from "../../ml";
 import type { BenchmarkRunResult } from "../../utils/exportSession";
 import {
   buildBenchmarkExportFilename,
@@ -46,7 +46,7 @@ const makeSample = (
 
 const makeRun = (
   modelId: ModelId,
-  architecture: "mobilenetv3_small_100" | "efficientnet_b0",
+  architecture: ModelArchitecture,
   precision: "fp32" | "fp16" | "int8",
   sizeMb: number,
   samples: readonly TimelineSample[],
@@ -121,7 +121,7 @@ describe("benchmarkHelpers", () => {
         "mobilenetv3_small_100_fp32",
         "mobilenetv3_small_100",
         "fp32",
-        6.08,
+        6.07,
         [],
       ),
       makeRun(
@@ -137,7 +137,7 @@ describe("benchmarkHelpers", () => {
     expect(ratioMv3?.labelPl).toBe("INT8: 3,6× mniejszy");
 
     const effPair = [
-      makeRun("efficientnet_b0_fp32", "efficientnet_b0", "fp32", 15.79, []),
+      makeRun("efficientnet_b0_fp32", "efficientnet_b0", "fp32", 15.78, []),
       makeRun("efficientnet_b0_int8", "efficientnet_b0", "int8", 4.91, []),
     ];
     const ratioEff = computeQuantizationCompressionRatio(effPair);
@@ -148,7 +148,7 @@ describe("benchmarkHelpers", () => {
         "mobilenetv3_small_100_fp32",
         "mobilenetv3_small_100",
         "fp32",
-        6.08,
+        6.07,
         [],
       ),
       makeRun(
@@ -170,7 +170,7 @@ describe("benchmarkHelpers", () => {
         1.7,
         [],
       ),
-      makeRun("efficientnet_b0_fp32", "efficientnet_b0", "fp32", 15.79, []),
+      makeRun("efficientnet_b0_fp32", "efficientnet_b0", "fp32", 15.78, []),
     ];
     expect(computeQuantizationCompressionRatio(single)).toBeNull();
   });
@@ -205,6 +205,7 @@ describe("benchmarkHelpers", () => {
     expect(formatModelCountPl(4)).toBe("4 modele");
     expect(formatModelCountPl(5)).toBe("5 modeli");
     expect(formatModelCountPl(6)).toBe("6 modeli");
+    expect(formatModelCountPl(9)).toBe("9 modeli");
   });
 
   test("buildBenchmarkExportFilename formats YYYY-MM-DD-HHmm", () => {
@@ -226,32 +227,39 @@ describe("benchmarkHelpers", () => {
     expect(computePercentile(values, 100)).toBe(20);
   });
 
-  test("formatMobileMultiInspector groups MV3 and EffNet pairs compactly", () => {
+  test("formatMobileMultiInspector groups MV3-S, MV3-L, and EffNet compactly", () => {
     const results = [
       makeRun(
         "mobilenetv3_small_100_fp32",
         "mobilenetv3_small_100",
         "fp32",
-        6.08,
-        [makeSample(14_000, true, 6, 34)],
+        6.07,
+        [makeSample(14_000, true, 4, 34)],
       ),
       makeRun(
         "mobilenetv3_small_100_int8",
         "mobilenetv3_small_100",
         "int8",
         1.7,
-        [makeSample(14_000, true, 6, 32)],
+        [makeSample(14_000, true, 4, 32)],
       ),
-      makeRun("efficientnet_b0_fp32", "efficientnet_b0", "fp32", 15.79, [
-        makeSample(14_000, true, 6, 39),
+      makeRun(
+        "mobilenetv3_large_100_fp32",
+        "mobilenetv3_large_100",
+        "fp32",
+        16.34,
+        [makeSample(14_000, true, 4, 37)],
+      ),
+      makeRun("efficientnet_b0_fp32", "efficientnet_b0", "fp32", 15.78, [
+        makeSample(14_000, true, 4, 39),
       ]),
       makeRun("efficientnet_b0_int8", "efficientnet_b0", "int8", 4.91, [
-        makeSample(14_000, true, 6, 36),
+        makeSample(14_000, true, 4, 36),
       ]),
     ];
     const allVisible = new Set<ModelId>(results.map((r) => r.modelId));
     expect(formatMobileMultiInspector(results, allVisible, 0)).toBe(
-      "00:14 • MV3: 34%/32% • EffNet: 39%/36%",
+      "00:14 • MV3-S: 34%/32% • MV3-L: 37% • EffNet: 39%/36%",
     );
     expect(formatMobileMultiInspector(results, new Set(), 0)).toBe(
       "Wybierz model w legendzie poniżej",
