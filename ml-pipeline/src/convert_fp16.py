@@ -1,4 +1,4 @@
-"""Convert existing FP32 ONNX emotion models to FP16 (keep_io_types=True) and verify parity."""
+"""Convert FP32 ONNX edge emotion models to mixed-precision FP16 (keep_io_types=True) and verify parity."""
 
 from __future__ import annotations
 
@@ -6,7 +6,6 @@ import argparse
 import base64
 import io
 import json
-import shutil
 from pathlib import Path
 from typing import Any
 
@@ -17,13 +16,11 @@ from onnx import TensorProto
 from onnxconverter_common import float16
 from PIL import Image
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-PUBLIC_MODELS_DIR = REPO_ROOT / "edge-web-app" / "public" / "models"
-ARTIFACTS_ONNX_DIR = REPO_ROOT / "ml-pipeline" / "artifacts" / "onnx"
-GOLDEN_SAMPLES_PATH = PUBLIC_MODELS_DIR / "golden_samples.json"
+from config import EDGE_CANDIDATE_MODELS, IMAGE_SIZE, PATHS, SEED
 
-SEED = 42
-ARCHITECTURES: tuple[str, ...] = ("mobilenetv3_small_100", "efficientnet_b0")
+ARTIFACTS_ONNX_DIR = PATHS.onnx_dir
+GOLDEN_SAMPLES_PATH = ARTIFACTS_ONNX_DIR / "golden_samples.json"
+
 EFFNET_OP_BLOCK_LIST: list[str] = sorted(
     set(float16.DEFAULT_OP_BLOCK_LIST)
     | {
@@ -33,10 +30,12 @@ EFFNET_OP_BLOCK_LIST: list[str] = sorted(
         "Softmax",
         "Resize",
         "Clip",
+        "Pad",
     }
 )
 ARCH_DEFAULT_OP_BLOCK_LISTS: dict[str, list[str] | None] = {
     "mobilenetv3_small_100": None,
+    "mobilenetv3_large_100": None,
     "efficientnet_b0": EFFNET_OP_BLOCK_LIST,
 }
 
@@ -85,15 +84,23 @@ def _evaluate_parity(
 ) -> tuple[float, float, int, float, float]:
     opts = ort.SessionOptions()
     opts.intra_op_num_threads = 4
-    sess_fp32 = ort.InferenceSession(str(fp32_path), sess_options=opts, providers=["CPUExecutionProvider"])
-    sess_fp16 = ort.InferenceSession(str(fp16_path), sess_options=opts, providers=["CPUExecutionProvider"])
+    sess_fp32 = ort.InferenceSession(
+        str(fp32_path), sess_options=opts, providers=["CPUExecutionProvider"]
+    )
+    sess_fp16 = ort.InferenceSession(
+        str(fp16_path), sess_options=opts, providers=["CPUExecutionProvider"]
+    )
 
     rng = np.random.default_rng(SEED)
-    random_input = rng.standard_normal((1, 3, 224, 224), dtype=np.float32)
+    random_input = rng.standard_normal((1, 3, IMAGE_SIZE, IMAGE_SIZE), dtype=np.float32)
     rand_logits_32 = sess_fp32.run(["logits"], {"input": random_input})[0]
     rand_logits_16 = sess_fp16.run(["logits"], {"input": random_input})[0]
+    if not np.all(np.isfinite(rand_logits_16)):
+        raise RuntimeError(f"Non-finite logits on random input for {fp16_path.name}")
     rand_diff_logits = float(np.max(np.abs(rand_logits_32 - rand_logits_16)))
-    rand_diff_probs = float(np.max(np.abs(_softmax_np(rand_logits_32) - _softmax_np(rand_logits_16))))
+    rand_diff_probs = float(
+        np.max(np.abs(_softmax_np(rand_logits_32) - _softmax_np(rand_logits_16)))
+    )
 
     max_logit_diff = 0.0
     max_prob_diff = 0.0
@@ -101,8 +108,13 @@ def _evaluate_parity(
     for tensor in golden_inputs:
         l32 = sess_fp32.run(["logits"], {"input": tensor})[0]
         l16 = sess_fp16.run(["logits"], {"input": tensor})[0]
+        if not np.all(np.isfinite(l16)):
+            raise RuntimeError(f"Non-finite logits on golden sample for {fp16_path.name}")
         max_logit_diff = max(max_logit_diff, float(np.max(np.abs(l32 - l16))))
-        max_prob_diff = max(max_prob_diff, float(np.max(np.abs(_softmax_np(l32) - _softmax_np(l16)))))
+        max_prob_diff = max(
+            max_prob_diff,
+            float(np.max(np.abs(_softmax_np(l32) - _softmax_np(l16)))),
+        )
         if int(np.argmax(l32, axis=1)[0]) == int(np.argmax(l16, axis=1)[0]):
             argmax_matches += 1
 
@@ -114,8 +126,8 @@ def convert_architecture(
     golden_inputs: list[np.ndarray],
     extra_blocked_ops: list[str] | None = None,
 ) -> None:
-    src_path = PUBLIC_MODELS_DIR / f"{arch}_fp32.onnx"
-    dst_path = PUBLIC_MODELS_DIR / f"{arch}_fp16.onnx"
+    src_path = ARTIFACTS_ONNX_DIR / f"{arch}_fp32.onnx"
+    dst_path = ARTIFACTS_ONNX_DIR / f"{arch}_fp16.onnx"
     if not src_path.is_file():
         raise FileNotFoundError(f"Missing FP32 model: {src_path}")
 
@@ -140,7 +152,7 @@ def convert_architecture(
     )
     size_bytes = dst_path.stat().st_size
     fp32_bytes = src_path.stat().st_size
-    size_mib = size_bytes / (1024 ** 2)
+    size_mib = size_bytes / (1024**2)
     print(
         f"[OK] {arch}_fp16.onnx | blocked_ops={op_block_list} | "
         f"bytes={size_bytes} ({size_mib:.2f} MiB, {fp32_bytes / size_bytes:.2f}x smaller) | "
@@ -148,19 +160,19 @@ def convert_architecture(
         f"golden_argmax={matches}/{len(golden_inputs)} | "
         f"golden_diff_logits={max_l:.2e} | golden_diff_probs={max_p:.2e}"
     )
-    if ARTIFACTS_ONNX_DIR.is_dir():
-        mirror_path = ARTIFACTS_ONNX_DIR / f"{arch}_fp16.onnx"
-        shutil.copy2(dst_path, mirror_path)
-        print(f"     Mirrored -> {mirror_path}")
+    if matches != len(golden_inputs):
+        raise RuntimeError(
+            f"FP16 argmax mismatch for {arch}: {matches}/{len(golden_inputs)}"
+        )
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Convert FP32 ONNX emotion models to FP16.")
     parser.add_argument(
         "--arch",
-        choices=ARCHITECTURES,
+        choices=EDGE_CANDIDATE_MODELS,
         action="append",
-        help="Architecture(s) to convert (defaults to all).",
+        help="Architecture(s) to convert (defaults to all edge candidates).",
     )
     parser.add_argument(
         "--extra-block-op",
@@ -169,7 +181,7 @@ def main() -> None:
         help="Additional ONNX op types to keep in FP32.",
     )
     args = parser.parse_args()
-    targets = tuple(args.arch) if args.arch else ARCHITECTURES
+    targets = tuple(args.arch) if args.arch else EDGE_CANDIDATE_MODELS
     golden_inputs, _ = _decode_golden_inputs(GOLDEN_SAMPLES_PATH)
     for arch in targets:
         convert_architecture(arch, golden_inputs, args.extra_block_op or None)

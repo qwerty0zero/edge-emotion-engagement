@@ -1,4 +1,4 @@
-"""Export trained PyTorch checkpoints to self-contained FP32 ONNX models and metadata."""
+"""Export trained 5-class PyTorch checkpoints to self-contained FP32 ONNX models and metadata."""
 
 from __future__ import annotations
 
@@ -17,12 +17,14 @@ import torch
 from PIL import Image
 
 from config import (
+    DEFAULT_EDGE_MODEL_ID,
     EDGE_CANDIDATE_MODELS,
     EMOTION_CLASSES,
     IMAGE_SIZE,
     IMAGENET_MEAN,
     IMAGENET_STD,
     MODEL_NAMES,
+    MODEL_TIMM_NAMES,
     NUM_CLASSES,
     PATHS,
     SEED,
@@ -32,15 +34,17 @@ from dataset import DatasetSplits, SampleRecord, build_eval_transform, create_st
 OPSET_VERSION = 18
 PARITY_SAMPLE_COUNT = 16
 LOGIT_DIFF_THRESHOLD = 1e-4
+CLOUDFLARE_MAX_FILE_MIB = 25.0
 
 MODEL_LABELS: dict[str, str] = {
     "mobilenetv3_small_100": "MobileNetV3-Small",
+    "mobilenetv3_large_100": "MobileNetV3-Large",
     "efficientnet_b0": "EfficientNet-B0",
 }
 
 
 def load_trained_model(model_name: str, device: torch.device) -> torch.nn.Module:
-    """Instantiate timm model and load best checkpoint state_dict."""
+    """Instantiate timm model (via MODEL_TIMM_NAMES) and load best checkpoint state_dict."""
     ckpt_path = PATHS.checkpoints_dir / f"{model_name}_best.pt"
     if not ckpt_path.is_file():
         raise FileNotFoundError(f"Missing checkpoint: {ckpt_path}")
@@ -50,7 +54,8 @@ def load_trained_model(model_name: str, device: torch.device) -> torch.nn.Module
         map_location=device,
         weights_only=False,
     )
-    model = timm.create_model(model_name, pretrained=False, num_classes=NUM_CLASSES)
+    timm_name = str(checkpoint.get("timm_name", MODEL_TIMM_NAMES.get(model_name, model_name)))
+    model = timm.create_model(timm_name, pretrained=False, num_classes=NUM_CLASSES)
     model.load_state_dict(checkpoint["state_dict"])
     model.to(device)
     model.eval()
@@ -102,6 +107,13 @@ def export_model_to_onnx(model_name: str, model: torch.nn.Module, onnx_path: Pat
             f"Unexpected ONNX I/O names for {model_name}: inputs={inputs}, outputs={outputs}"
         )
 
+    size_mib = onnx_path.stat().st_size / (1024**2)
+    if model_name in EDGE_CANDIDATE_MODELS and size_mib >= CLOUDFLARE_MAX_FILE_MIB:
+        raise RuntimeError(
+            f"Edge ONNX model {onnx_path.name} is {size_mib:.2f} MiB, "
+            f"exceeding Cloudflare Workers Static Assets limit ({CLOUDFLARE_MAX_FILE_MIB:.0f} MiB)."
+        )
+
 
 def _select_parity_samples(splits: DatasetSplits, count: int = PARITY_SAMPLE_COUNT) -> list[SampleRecord]:
     rng = np.random.default_rng(SEED)
@@ -124,7 +136,6 @@ def _select_parity_samples(splits: DatasetSplits, count: int = PARITY_SAMPLE_COU
             break
         round_idx += 1
 
-    # Shuffle order deterministically just for completeness
     order = rng.permutation(len(selected)).tolist()
     return [selected[i] for i in order]
 
@@ -185,7 +196,7 @@ def verify_onnx_parity(
 
 
 def save_model_meta(output_path: Path) -> None:
-    """Save single-source-of-truth metadata JSON for the browser SPA."""
+    """Save single-source-of-truth metadata JSON (5 classes, 9 models) for the browser SPA."""
     models_list: list[dict[str, str]] = []
     for arch in EDGE_CANDIDATE_MODELS:
         display = MODEL_LABELS[arch]
@@ -208,7 +219,7 @@ def save_model_meta(output_path: Path) -> None:
             {"id": cls.index, "en": cls.name_en, "pl": cls.name_pl}
             for cls in EMOTION_CLASSES
         ],
-        "default_model": "mobilenetv3_small_100_int8",
+        "default_model": DEFAULT_EDGE_MODEL_ID,
         "models": models_list,
     }
     output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -224,9 +235,8 @@ def save_golden_samples(
     edge_models: dict[str, torch.nn.Module],
     output_path: Path,
 ) -> None:
-    """Save 5 test images (base64 PNG 224x224) with exact PyTorch softmax probabilities."""
-    # Distinct emotions covering varied visual cues: Surprise, Fear, Happiness, Sadness, Neutral.
-    target_class_indices = (0, 1, 3, 4, 6)
+    """Save 5 test images (1 per emotion class 0..4, base64 PNG 224x224) with PyTorch probs."""
+    target_class_indices = tuple(range(NUM_CLASSES))
     selected: list[SampleRecord] = []
     for cls_idx in target_class_indices:
         match = next(rec for rec in splits.test if rec.label == cls_idx)
@@ -259,6 +269,7 @@ def save_golden_samples(
             entries.append(
                 {
                     "filename": rec.filename,
+                    "source": rec.source,
                     "true_label": cls.index,
                     "true_class_en": cls.name_en,
                     "true_class_pl": cls.name_pl,
@@ -290,7 +301,7 @@ def main() -> None:
     parity_samples = _select_parity_samples(splits, count=PARITY_SAMPLE_COUNT)
     print(
         f"Exporting {len(MODEL_NAMES)} models to FP32 ONNX (opset={OPSET_VERSION}, "
-        f"single-file, parity samples={len(parity_samples)})..."
+        f"classes={NUM_CLASSES}, single-file, parity samples={len(parity_samples)})..."
     )
 
     edge_models: dict[str, torch.nn.Module] = {}
