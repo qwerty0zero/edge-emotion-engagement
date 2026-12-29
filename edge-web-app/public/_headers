@@ -27,7 +27,10 @@
 /mediapipe/wasm/*.wasm
   Content-Type: application/wasm
 
-/models/*
+/models/*.onnx
+  Cache-Control: public, max-age=604800
+
+/models/*.task
   Cache-Control: public, max-age=604800
 
 /models/model_meta.json
