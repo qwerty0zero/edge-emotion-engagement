@@ -7,13 +7,13 @@ flowchart LR
         subgraph LiveGroup ["Analiza w czasie rzeczywistym"]
             direction LR
             UC_Live(["Sesja na żywo<br/>(kamera internetowa)"]):::ucPrimary
-            UC_Overlay(["Podgląd siatki twarzy 2D<br/>i komentarzy XAI"]):::ucSecondary
+            UC_Overlay(["Podgląd siatki twarzy 2D<br/>(wyrównana ramka) i XAI"]):::ucSecondary
         end
 
         subgraph ConfigGroup ["Konfiguracja środowiska wykonawczego"]
             direction LR
             UC_Config(["Konfiguracja modelu i backendu"]):::ucPrimary
-            UC_Arch(["Wybór architektury:<br/>MobileNetV3-Small / EfficientNet-B0"]):::ucSecondary
+            UC_Arch(["Wybór architektury:<br/>MobileNetV3-Small / MobileNetV3-Large / EfficientNet-B0"]):::ucSecondary
             UC_Prec(["Wybór precyzji wag:<br/>FP32 / FP16 / INT8"]):::ucSecondary
             UC_Back(["Wybór backendu:<br/>WASM SIMD / WebGPU JSPI"]):::ucSecondary
         end

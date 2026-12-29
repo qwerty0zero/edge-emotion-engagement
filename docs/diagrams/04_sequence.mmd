@@ -4,28 +4,29 @@ sequenceDiagram
     participant Main as Wątek główny<br/>(useAnalysisPipeline)
     participant MP as MediaPipe<br/>(MediapipeFaceService)
     participant Worker as Web Worker<br/>(emotionWorker.ts)
-    participant Eng as Silnik i UI<br/>(EngagementEngine / React)
+    participant Eng as Silnik i UI<br/>(Smoother / Engagement / React)
 
     loop Pętla 1: Detekcja twarzy (interwał 60 ms / ~16,6 FPS)
         Src->>Main: Klatka wideo (requestAnimationFrame)
         Main->>MP: detectVideoFrame(video, monotonicTs)
-        MP-->>Main: bbox, 478 pkt 3D, headPose (yaw/pitch/roll), blinkScore
-        Main->>Main: drawFaceOverlay() na Canvas 2D<br/>(0 rerenderów React)
+        MP-->>Main: alignment (linia oczu, kąt θ), bbox, 478 pkt 3D, headPose, blinkScore
+        Main->>Main: drawFaceOverlay() — obrócona ramka 2D<br/>(0 rerenderów React)
     end
 
     loop Pętla 2: Inferencja emocji i zaangażowanie (interwał 250 ms / 4 Hz)
         Main->>Main: Sprawdzenie interwału 250 ms oraz<br/>!emotionClient.isBusy (drop-frame)
         opt Wykryto twarz i Worker nie jest zajęty
-            Main->>Main: cropFaceToImageData() →<br/>wycinek ROI 224×224 (RGBA)
+            Main->>Main: cropFaceToImageData(alignment) →<br/>obrót −θ, margines +6%, wycinek 224×224 (RGBA)
             Main->>Worker: postMessage({type: "infer", pixels, 224×224}, [pixels.buffer])
             activate Worker
             Worker->>Worker: preprocessImageData() → Float32Array [1,3,224,224]<br/>(normalizacja ImageNet z model_meta.json)
             Worker->>Worker: InferenceSession.run({input})<br/>(WASM SIMD / WebGPU JSPI)
             Worker->>Worker: Walidacja Number.isFinite(logits)<br/>+ softmax + tensor.dispose()
-            Worker-->>Main: postMessage({type: "prediction", probs[7], topClass, inferenceMs})
+            Worker-->>Main: postMessage({type: "prediction", probs[5], topClass, inferenceMs})
             deactivate Worker
+            Main->>Eng: EmotionSmoother.update(probs[5])<br/>(EMA α = 0,35 + histereza 0,05 w Live)
         end
-        Main->>Eng: EngagementEngine.update(probs, headPose, blinkScore)
+        Main->>Eng: EngagementEngine.update(probs[5], headPose, blinkScore)
         Eng->>Eng: Fuzja 0,35·S_emo + 0,40·S_pose<br/>+ 0,25·S_eyes + EMA (α = 0,25)
         Eng->>Eng: generateXaiInsight() i odświeżenie<br/>wykresu TimelineChart w UI
     end

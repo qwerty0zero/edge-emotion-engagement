@@ -1,7 +1,7 @@
 flowchart TB
     subgraph StaticHost ["Cloudflare Workers Static Assets (dystrybucja statyczna — katalog dist/)"]
         direction LR
-        Models["<b>Modele ML i wzorce (/models/*)</b><br/>• 6× .onnx (MobileNetV3-Small, EfficientNet-B0;<br/>  FP32 / FP16 / INT8)<br/>• face_landmarker.task (3,58 MiB)<br/>• model_meta.json, golden_samples.json"]:::staticNode
+        Models["<b>Modele ML i wzorce (/models/*)</b><br/>• 9× .onnx (MobileNetV3-Small, MobileNetV3-Large,<br/>  EfficientNet-B0; FP32 / FP16 / INT8)<br/>• face_landmarker.task (3,58 MiB)<br/>• model_meta.json (5 klas), golden_samples.json"]:::staticNode
         WasmAssets["<b>Środowiska WASM i demo</b><br/>• /ort/*.wasm (14,16 / 17,09 MiB)<br/>• /mediapipe/wasm/* (13,15 MiB)<br/>• /demo/ravdess_emotions.mp4 (1,03 MiB)"]:::staticNode
         Headers["<b>Nagłówki bezpieczeństwa (_headers)</b><br/>• COOP: same-origin, COEP: require-corp<br/>• CORP: same-origin (SharedArrayBuffer)<br/>• CSP: default-src 'self', connect-src 'self'<br/>• Cache-Control (immutable / 7 dni)"]:::headerNode
     end
@@ -9,10 +9,10 @@ flowchart TB
     subgraph MainThread ["Wątek główny (Main Thread — React 19 + TypeScript)"]
         direction TB
         UI["<b>Warstwa UI (App.tsx)</b><br/>• Sesja na żywo (LiveScreen)<br/>• Raport sesji (ReportScreen)<br/>• Porównanie modeli (BenchmarkScreen)"]:::mainNode
-        MPService["<b>MediaPipe Face Landmarker</b><br/>(mediapipeService.ts)<br/>478 punktów 3D, poza głowy, blinkScore<br/>Delegat GPU → fallback CPU"]:::mainNode
-        CanvasPrep["<b>Canvas i preprocessing ROI</b><br/>Nakładka 2D (60 ms, 0 rerenderów)<br/>OffscreenCanvas: wycinek 224×224 (250 ms)"]:::mainNode
-        EngMod["<b>Formuła zaangażowania, XAI i Eksport</b><br/>(engagementEngine.ts, xaiInsights.ts, exportSession.ts)<br/>Fuzja 0,35/0,40/0,25, EMA α=0,25, eksport CSV/JSON"]:::mainNode
-        ClientParity["<b>Klient Workera i Test parytetu</b><br/>• EmotionClient (emotionClient.ts, drop-frame)<br/>• Parity Runner (parityRunner.ts, 12/12 PASS)"]:::mainNode
+        MPService["<b>MediaPipe Face Landmarker</b><br/>(mediapipeService.ts)<br/>478 punktów 3D, linia oczu, poza głowy, blinkScore<br/>Delegat GPU → fallback CPU"]:::mainNode
+        CanvasPrep["<b>Canvas i preprocessing ROI</b><br/>Nakładka 2D (60 ms, wyrównana ramka, 0 rerenderów)<br/>OffscreenCanvas: obrót −θ, wycinek 224×224 (250 ms)"]:::mainNode
+        EngMod["<b>Stabilizacja, zaangażowanie, XAI i Eksport</b><br/>(emotionSmoother.ts, engagementEngine.ts, xaiInsights.ts)<br/>EMA emocji α=0,35 + histereza 0,05 • Fuzja 0,35/0,40/0,25, EMA α=0,25"]:::mainNode
+        ClientParity["<b>Klient Workera i Test parytetu</b><br/>• EmotionClient (emotionClient.ts, drop-frame)<br/>• Parity Runner (parityRunner.ts, FP32/FP16: 12/12,<br/>  łącznie 14/18 PASS, 0 NaN)"]:::mainNode
 
         UI --> MPService
         UI --> EngMod
@@ -26,7 +26,7 @@ flowchart TB
         direction LR
         Loader["<b>Leniwy hybrydowy loader ORT i fallback</b><br/>• onnxruntime-web/wasm (14,16 MiB)<br/>• onnxruntime-web/jspi (17,09 MiB)<br/>• Auto-fallback na WASM (brak GPU / JSPI / błąd)<br/>• Wielowątkowość: do 4 wątków (COI)"]:::workerNode
         Infer["<b>Preprocessing i Inferencja ONNX</b><br/>• RGBA → NCHW Float32Array [1,3,224,224]<br/>• Normalizacja ImageNet (model_meta.json)<br/>• InferenceSession.run() + rozgrzewka (10 iter.)"]:::workerNode
-        Post["<b>Walidacja wyjścia i Softmax</b><br/>• Kontrola Number.isFinite(logits / probs)<br/>• Stabilny softmax → wektor 7 emocji<br/>• Zwalnianie tensorów (tensor.dispose)"]:::workerNode
+        Post["<b>Walidacja wyjścia i Softmax</b><br/>• Kontrola Number.isFinite(logits / probs)<br/>• Stabilny softmax → wektor 5 emocji<br/>• Zwalnianie tensorów (tensor.dispose)"]:::workerNode
 
         Loader -.-> Infer
     end
@@ -40,7 +40,7 @@ flowchart TB
 
     ClientParity -->|"postMessage: load, infer (ArrayBuffer), release"| Infer
     Infer --> Post
-    Post -->|"postMessage: prediction (probs[7], inferenceMs)"| ClientParity
+    Post -->|"postMessage: prediction (probs[5], inferenceMs)"| ClientParity
 
     classDef mainNode fill:#eef2ff,stroke:#3730a3,stroke-width:1.6px,color:#0f172a
     classDef workerNode fill:#e0f2fe,stroke:#0369a1,stroke-width:1.6px,color:#0f172a
