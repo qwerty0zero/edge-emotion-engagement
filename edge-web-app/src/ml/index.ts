@@ -4,6 +4,12 @@ export {
   type PredictOptions,
 } from "./emotionClient";
 export {
+  EMOTION_SMOOTHER_CONFIG,
+  EmotionSmoother,
+  type EmotionSmootherConfig,
+  type SmoothedEmotionResult,
+} from "./emotionSmoother";
+export {
   computeEmotionScore,
   computeEyesScore,
   computePoseScore,
@@ -13,10 +19,13 @@ export {
   resolveEngagementStatus,
 } from "./engagementEngine";
 export {
+  computeFaceAlignment,
   cropFaceToImageData,
   cropFaceToRgbBytes,
+  LEFT_EYE_LANDMARK_INDICES,
   MediapipeFaceService,
   OVERLAY_LANDMARK_INDICES,
+  RIGHT_EYE_LANDMARK_INDICES,
 } from "./mediapipeService";
 export { loadModelMeta } from "./modelMeta";
 export {
@@ -33,6 +42,7 @@ export type {
   EngagementInput,
   EngagementScoreResult,
   EngagementStatus,
+  FaceAlignment,
   FaceDetectionResult,
   GoldenSample,
   GoldenSamplesFile,
@@ -46,6 +56,7 @@ export type {
   ModelPrecision,
   NormalizedPoint,
   ParityRow,
+  PixelPoint,
   RgbFrame,
   SessionEventMarker,
   SessionEventType,

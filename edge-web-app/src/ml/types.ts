@@ -2,11 +2,15 @@ export type ModelId =
   | "mobilenetv3_small_100_fp32"
   | "mobilenetv3_small_100_fp16"
   | "mobilenetv3_small_100_int8"
+  | "mobilenetv3_large_100_fp32"
+  | "mobilenetv3_large_100_fp16"
+  | "mobilenetv3_large_100_int8"
   | "efficientnet_b0_fp32"
   | "efficientnet_b0_fp16"
   | "efficientnet_b0_int8";
 
-export type ModelArchitecture = "mobilenetv3_small_100" | "efficientnet_b0";
+export type ModelArchitecture =
+  "mobilenetv3_small_100" | "mobilenetv3_large_100" | "efficientnet_b0";
 
 export type ModelPrecision = "fp32" | "fp16" | "int8";
 
@@ -61,10 +65,24 @@ export interface NormalizedPoint {
   readonly y: number;
 }
 
+export interface PixelPoint {
+  readonly x: number;
+  readonly y: number;
+}
+
 export interface BoundingBox {
   readonly x: number;
   readonly y: number;
   readonly size: number;
+}
+
+export interface FaceAlignment {
+  readonly centerX: number;
+  readonly centerY: number;
+  readonly size: number;
+  readonly angleRad: number;
+  readonly leftEye: PixelPoint;
+  readonly rightEye: PixelPoint;
 }
 
 export interface HeadPose {
@@ -75,6 +93,7 @@ export interface HeadPose {
 
 export interface FaceDetectionResult {
   readonly boundingBox: BoundingBox;
+  readonly alignment: FaceAlignment;
   readonly headPose: HeadPose | null;
   readonly blinkScore: number | null;
   readonly landmarks: readonly NormalizedPoint[];
@@ -171,15 +190,7 @@ export type EngagementStatus = "Wysokie" | "Średnie" | "Niskie" | "Brak twarzy"
 export type SessionEventType = "distraction" | "fatigue" | "face_lost";
 
 export interface EngagementConfig {
-  readonly emotionWeights: readonly [
-    number,
-    number,
-    number,
-    number,
-    number,
-    number,
-    number,
-  ];
+  readonly emotionWeights: readonly [number, number, number, number, number];
   readonly componentWeights: {
     readonly emotion: number;
     readonly pose: number;

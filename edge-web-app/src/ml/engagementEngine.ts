@@ -9,11 +9,11 @@ import type {
 
 /**
  * Single source of truth for engagement scoring weights, thresholds, and EMA smoothing.
- * Emotion weight order strictly follows RAF-DB class indices 0..6 from model_meta.json:
- * 0: Surprise, 1: Fear, 2: Disgust, 3: Happiness, 4: Sadness, 5: Anger, 6: Neutral.
+ * Emotion weight order strictly follows unified 5-class indices 0..4 from model_meta.json:
+ * 0: Surprise, 1: Happiness, 2: Sadness, 3: Anger, 4: Neutral.
  */
 export const ENGAGEMENT_CONFIG: EngagementConfig = {
-  emotionWeights: [0.8, 0.35, 0.25, 0.9, 0.4, 0.3, 0.85],
+  emotionWeights: [0.8, 0.9, 0.4, 0.3, 0.85],
   componentWeights: {
     emotion: 0.35,
     pose: 0.4,

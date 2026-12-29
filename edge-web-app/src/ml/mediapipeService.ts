@@ -5,17 +5,26 @@ import type {
 
 import type {
   BoundingBox,
+  FaceAlignment,
   FaceDetectionResult,
   HeadPose,
   NormalizedPoint,
+  PixelPoint,
   RgbFrame,
 } from "./types";
 
 const MEDIAPIPE_WASM_PATH = "/mediapipe/wasm";
 const FACE_LANDMARKER_MODEL_PATH = "/models/face_landmarker.task";
-const DEFAULT_BBOX_PADDING_RATIO = 0.18;
+const DEFAULT_BBOX_PADDING_RATIO = 0.06;
 const DEFAULT_CROP_SIZE = 224;
 const RAD_TO_DEG = 180 / Math.PI;
+
+export const LEFT_EYE_LANDMARK_INDICES: readonly number[] = [
+  33, 133, 159, 145, 160, 158, 153, 144,
+];
+export const RIGHT_EYE_LANDMARK_INDICES: readonly number[] = [
+  362, 263, 386, 374, 385, 387, 373, 380,
+];
 
 // Compact subset of MediaPipe FaceMesh indices (oval contour, eyebrows, eyes, nose, lips)
 // for fast 2D canvas overlay rendering without cloning all 478 landmarks per frame.
@@ -42,41 +51,134 @@ export const OVERLAY_LANDMARK_INDICES: readonly number[] = [
 const clamp = (value: number, min: number, max: number): number =>
   Math.min(max, Math.max(min, value));
 
-const extractSquareBoundingBox = (
+const averageLandmarksPx = (
+  landmarks: readonly NormalizedLandmark[],
+  indices: readonly number[],
+  frameWidth: number,
+  frameHeight: number,
+): PixelPoint | null => {
+  let sumX = 0;
+  let sumY = 0;
+  let count = 0;
+  for (const idx of indices) {
+    const lm = landmarks[idx];
+    if (!lm) continue;
+    sumX += lm.x * frameWidth;
+    sumY += lm.y * frameHeight;
+    count += 1;
+  }
+  if (count === 0) return null;
+  return { x: sumX / count, y: sumY / count };
+};
+
+export const computeFaceAlignment = (
   landmarks: readonly NormalizedLandmark[],
   frameWidth: number,
   frameHeight: number,
-  paddingRatio: number,
-): BoundingBox => {
-  let minX = 1;
-  let maxX = 0;
-  let minY = 1;
-  let maxY = 0;
+  paddingRatio: number = DEFAULT_BBOX_PADDING_RATIO,
+): FaceAlignment => {
+  let minRawX = Infinity;
+  let maxRawX = -Infinity;
+  let minRawY = Infinity;
+  let maxRawY = -Infinity;
 
   for (const lm of landmarks) {
-    if (lm.x < minX) minX = lm.x;
-    if (lm.x > maxX) maxX = lm.x;
-    if (lm.y < minY) minY = lm.y;
-    if (lm.y > maxY) maxY = lm.y;
+    const px = lm.x * frameWidth;
+    const py = lm.y * frameHeight;
+    if (px < minRawX) minRawX = px;
+    if (px > maxRawX) maxRawX = px;
+    if (py < minRawY) minRawY = py;
+    if (py > maxRawY) maxRawY = py;
   }
 
-  const rawWidth = Math.max(1, (maxX - minX) * frameWidth);
-  const rawHeight = Math.max(1, (maxY - minY) * frameHeight);
+  const initialCx = (minRawX + maxRawX) / 2;
+  const initialCy = (minRawY + maxRawY) / 2;
+
+  const rawLeftEye = averageLandmarksPx(
+    landmarks,
+    LEFT_EYE_LANDMARK_INDICES,
+    frameWidth,
+    frameHeight,
+  );
+  const rawRightEye = averageLandmarksPx(
+    landmarks,
+    RIGHT_EYE_LANDMARK_INDICES,
+    frameWidth,
+    frameHeight,
+  );
+
+  let leftEye: PixelPoint;
+  let rightEye: PixelPoint;
+  if (rawLeftEye && rawRightEye) {
+    if (rawLeftEye.x > rawRightEye.x) {
+      leftEye = rawRightEye;
+      rightEye = rawLeftEye;
+    } else {
+      leftEye = rawLeftEye;
+      rightEye = rawRightEye;
+    }
+  } else {
+    leftEye = { x: initialCx - 1, y: initialCy };
+    rightEye = { x: initialCx + 1, y: initialCy };
+  }
+
+  const angleRad = Math.atan2(rightEye.y - leftEye.y, rightEye.x - leftEye.x);
+  const cosNeg = Math.cos(-angleRad);
+  const sinNeg = Math.sin(-angleRad);
+
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+
+  for (const lm of landmarks) {
+    const dx = lm.x * frameWidth - initialCx;
+    const dy = lm.y * frameHeight - initialCy;
+    const rx = dx * cosNeg - dy * sinNeg;
+    const ry = dx * sinNeg + dy * cosNeg;
+    if (rx < minX) minX = rx;
+    if (rx > maxX) maxX = rx;
+    if (ry < minY) minY = ry;
+    if (ry > maxY) maxY = ry;
+  }
+
+  const rawWidth = Math.max(1, maxX - minX);
+  const rawHeight = Math.max(1, maxY - minY);
   const baseSide = Math.max(rawWidth, rawHeight);
-  const maxAllowedSide = Math.min(frameWidth, frameHeight);
-  const paddedSide = clamp(
+  const maxAllowedSide = Math.max(frameWidth, frameHeight);
+  const alignedSide = clamp(
     baseSide * (1 + paddingRatio * 2),
     1,
     maxAllowedSide,
   );
 
-  const centerX = ((minX + maxX) / 2) * frameWidth;
-  const centerY = ((minY + maxY) / 2) * frameHeight;
+  const alignedDx = (minX + maxX) / 2;
+  const alignedDy = (minY + maxY) / 2;
+  const cosPos = Math.cos(angleRad);
+  const sinPos = Math.sin(angleRad);
+  const centerX = initialCx + alignedDx * cosPos - alignedDy * sinPos;
+  const centerY = initialCy + alignedDx * sinPos + alignedDy * cosPos;
 
-  const x = clamp(centerX - paddedSide / 2, 0, frameWidth - paddedSide);
-  const y = clamp(centerY - paddedSide / 2, 0, frameHeight - paddedSide);
+  return {
+    centerX,
+    centerY,
+    size: alignedSide,
+    angleRad,
+    leftEye,
+    rightEye,
+  };
+};
 
-  return { x, y, size: paddedSide };
+const alignmentToBoundingBox = (
+  alignment: FaceAlignment,
+  frameWidth: number,
+  frameHeight: number,
+): BoundingBox => {
+  const maxAllowedSide = Math.min(frameWidth, frameHeight);
+  const size = clamp(alignment.size, 1, maxAllowedSide);
+  const x = clamp(alignment.centerX - size / 2, 0, frameWidth - size);
+  const y = clamp(alignment.centerY - size / 2, 0, frameHeight - size);
+  return { x, y, size };
 };
 
 const extractOverlayLandmarks = (
@@ -207,12 +309,13 @@ export class MediapipeFaceService {
     const rawLandmarks = result.faceLandmarks[0];
     if (!rawLandmarks || rawLandmarks.length === 0) return null;
 
-    const boundingBox = extractSquareBoundingBox(
+    const alignment = computeFaceAlignment(
       rawLandmarks,
       width,
       height,
       paddingRatio,
     );
+    const boundingBox = alignmentToBoundingBox(alignment, width, height);
     const landmarks = extractOverlayLandmarks(rawLandmarks);
 
     const matrix = result.facialTransformationMatrixes[0];
@@ -223,7 +326,7 @@ export class MediapipeFaceService {
       ? extractBlinkScore(blendshape.categories)
       : null;
 
-    return { boundingBox, headPose, blinkScore, landmarks };
+    return { boundingBox, alignment, headPose, blinkScore, landmarks };
   }
 
   dispose(): void {
@@ -278,30 +381,43 @@ const getCropContext = (
 
 export const cropFaceToImageData = (
   source: HTMLVideoElement | HTMLCanvasElement | ImageBitmap,
-  bbox: BoundingBox,
+  region: FaceAlignment | BoundingBox,
   targetSize: number = DEFAULT_CROP_SIZE,
 ): ImageData => {
   const ctx = getCropContext(targetSize);
-  ctx.drawImage(
-    source,
-    bbox.x,
-    bbox.y,
-    bbox.size,
-    bbox.size,
-    0,
-    0,
-    targetSize,
-    targetSize,
-  );
+  if ("angleRad" in region) {
+    ctx.save();
+    ctx.fillStyle = "#000000";
+    ctx.fillRect(0, 0, targetSize, targetSize);
+    const scale = targetSize / region.size;
+    ctx.translate(targetSize / 2, targetSize / 2);
+    ctx.scale(scale, scale);
+    ctx.rotate(-region.angleRad);
+    ctx.translate(-region.centerX, -region.centerY);
+    ctx.drawImage(source, 0, 0);
+    ctx.restore();
+  } else {
+    ctx.drawImage(
+      source,
+      region.x,
+      region.y,
+      region.size,
+      region.size,
+      0,
+      0,
+      targetSize,
+      targetSize,
+    );
+  }
   return ctx.getImageData(0, 0, targetSize, targetSize);
 };
 
 export const cropFaceToRgbBytes = (
   source: HTMLVideoElement | HTMLCanvasElement | ImageBitmap,
-  bbox: BoundingBox,
+  region: FaceAlignment | BoundingBox,
   targetSize: number = DEFAULT_CROP_SIZE,
 ): RgbFrame => {
-  const imageData = cropFaceToImageData(source, bbox, targetSize);
+  const imageData = cropFaceToImageData(source, region, targetSize);
   const rgba = imageData.data;
   const pixelCount = targetSize * targetSize;
   const rgb = new Uint8Array(pixelCount * 3);
