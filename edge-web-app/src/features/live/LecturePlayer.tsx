@@ -54,7 +54,7 @@ export const DEMO_SLIDES: readonly DemoSlide[] = [
     title: "Architektura sieci konwolucyjnych (CNN)",
     subtitle:
       "Ekstrakcja cech wizualnych dla klasyfikacji emocji w czasie rzeczywistym",
-    note: "Kwantyzacja A16W8: redukcja rozmiaru modelu z 6,08 MiB do 1,70 MiB (3,6× mniejszy plik ONNX)",
+    note: "Kwantyzacja A16W8: redukcja rozmiaru modelu z 6,07 MiB do 1,70 MiB (3,6× mniejszy plik ONNX)",
     variant: "pipeline",
   },
   {
@@ -66,19 +66,19 @@ export const DEMO_SLIDES: readonly DemoSlide[] = [
     bullets: [
       "Brak przesyłania klatek wideo do chmury — 0 zewnętrznych zapytań sieciowych",
       "MediaPipe Face Landmarker dostarcza pozycję głowy (Yaw/Pitch/Roll) i mruganie",
-      "ONNX Runtime Web uruchamia klasyfikator 7 emocji w osobnym wątku Web Worker",
+      "ONNX Runtime Web uruchamia klasyfikator 5 emocji w osobnym wątku Web Worker",
     ],
   },
   {
     tag: "WYKŁAD 03 • DANE TRENINGOWE",
-    title: "Zbiór RAF-DB i 7 klas emocji",
-    subtitle: "Normalizacja ImageNet i augmentacje odporne na oświetlenie",
-    note: "Wejście modeli: obraz RGB 224×224 pikseli z wagami wyeksportowanymi do ONNX.",
+    title: "Zbiór RAF-DB + AffectNet HQ (5 klas)",
+    subtitle: "Normalizacja ImageNet i augmentacje pod kamerę internetową",
+    note: "Wejście modeli: wyrównany obraz RGB 224×224 pikseli wyeksportowany do ONNX.",
     variant: "bullets",
     bullets: [
-      "Klasy: Zaskoczenie, Strach, Wstręt, Szczęście, Smutek, Złość, Neutralny",
-      "Stałe ziarno losowe seed=42 zapewnia pełną powtarzalność eksperymentów",
-      "Wycinek twarzy z marginesem 18% stabilizuje predykcję przy ruchu głowy",
+      "Klasy: Zaskoczenie, Szczęście, Smutek, Złość, Neutralny",
+      "Stałe ziarno losowe seed=42 i deduplikacja SHA-256 / dHash gwarantują brak wycieków",
+      "Wyrównanie wycinka twarzy po linii oczu stabilizuje predykcję przy przechyleniu głowy",
     ],
   },
   {
@@ -239,13 +239,13 @@ function CnnPipelineDiagram() {
 
         <div className="flex min-w-19 flex-1 flex-col items-center rounded-lg border border-emerald-200 bg-status-high-bg px-2 py-2.5 text-center">
           <span className="text-[10px] font-semibold text-emerald-700">
-            Softmax 7 klas
+            Softmax 5 klas
           </span>
           <span className="mt-1 text-[11px] font-semibold text-slate-900">
             Klasyfikator
           </span>
           <span className="mt-0.5 font-mono text-[9.5px] text-emerald-600 tabular-nums">
-            INT8 A16W8
+            FP32 • Web/WASM
           </span>
         </div>
       </div>

@@ -265,8 +265,8 @@ export function ComparisonTable({
 
         {hasDefaultModel ? (
           <p className="border-t border-slate-100 bg-slate-50/70 px-5 py-2 text-[11px] text-slate-500">
-            Wiersz wyróżniony: MobileNetV3-Small INT8 A16W8 (model domyślny —
-            najlepszy kompromis rozmiar / opóźnienie / zgodność).
+            Wiersz wyróżniony: MobileNetV3-Small FP32 (model domyślny —
+            najlepszy kompromis rozmiar / opóźnienie / 100% zgodność z FP32).
           </p>
         ) : null}
       </Card>

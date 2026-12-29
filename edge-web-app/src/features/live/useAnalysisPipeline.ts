@@ -5,6 +5,7 @@ import {
   cropFaceToImageData,
   EmotionClient,
   type EmotionPrediction,
+  EmotionSmoother,
   EngagementEngine,
   type FaceDetectionResult,
   generateXaiInsight,
@@ -65,7 +66,7 @@ export interface AnalysisPipelineState {
   ) => Promise<void>;
 }
 
-const DEFAULT_MODEL_ID: ModelId = "mobilenetv3_small_100_int8";
+const DEFAULT_MODEL_ID: ModelId = "mobilenetv3_small_100_fp32";
 const DEFAULT_WARMUP_ITERATIONS = 10;
 const DETECT_INTERVAL_MS = 60; // ~16.6 FPS loop 1 (canvas only)
 const SAMPLE_INTERVAL_MS = 250; // 4 Hz loop 2 (ONNX + React UI)
@@ -143,20 +144,25 @@ const drawFaceOverlay = (
 
   if (!showLandmarks || !detection) return;
 
-  const { boundingBox, landmarks } = detection;
+  const { alignment, landmarks } = detection;
+  const half = alignment.size / 2;
 
   ctx.save();
   ctx.strokeStyle = "#10B981";
   ctx.lineWidth = Math.max(2, Math.round(width / 260));
+  ctx.save();
+  ctx.translate(alignment.centerX, alignment.centerY);
+  ctx.rotate(alignment.angleRad);
   ctx.beginPath();
   ctx.roundRect(
-    boundingBox.x,
-    boundingBox.y,
-    boundingBox.size,
-    boundingBox.size,
-    Math.max(6, boundingBox.size * 0.05),
+    -half,
+    -half,
+    alignment.size,
+    alignment.size,
+    Math.max(6, alignment.size * 0.05),
   );
   ctx.stroke();
+  ctx.restore();
 
   ctx.fillStyle = "#34D399";
   const dotRadius = Math.max(1.8, width / 320);
@@ -210,6 +216,7 @@ export function useAnalysisPipeline({
   const mediapipeRef = useRef<MediapipeFaceService | null>(null);
   const emotionClientRef = useRef<EmotionClient | null>(null);
   const engineRef = useRef<EngagementEngine>(new EngagementEngine());
+  const emotionSmootherRef = useRef<EmotionSmoother>(new EmotionSmoother());
   const metaRef = useRef<ModelMeta | null>(null);
   const loadedModelKeyRef = useRef<string | null>(null);
 
@@ -408,6 +415,7 @@ export function useAnalysisPipeline({
 
     mediapipeRef.current?.resetTimestamps();
     engineRef.current.reset();
+    emotionSmootherRef.current.reset();
     allSamplesRef.current = [];
     lastDetectionRef.current = null;
     lastFaceMsRef.current = null;
@@ -471,6 +479,7 @@ export function useAnalysisPipeline({
     emotionClientRef.current?.dispose();
     emotionClientRef.current = null;
     loadedModelKeyRef.current = null;
+    emotionSmootherRef.current.reset();
 
     const samples = [...allSamplesRef.current];
     const events = buildSessionEvents(samples);
@@ -568,6 +577,7 @@ export function useAnalysisPipeline({
       );
       if (!mountedRef.current) return;
       lastPredictionRef.current = null;
+      emotionSmootherRef.current.reset();
       if (wasRunning) {
         if (pausedAtMsRef.current !== null) {
           totalPausedMsRef.current += performance.now() - pausedAtMsRef.current;
@@ -683,14 +693,23 @@ export function useAnalysisPipeline({
           try {
             const crop = cropFaceToImageData(
               video,
-              detection.boundingBox,
+              detection.alignment,
               meta.image_size,
             );
             void emotionClient
               .predict(crop)
               .then((prediction) => {
                 if (!mountedRef.current || !prediction) return;
-                lastPredictionRef.current = prediction;
+                const smoothed = emotionSmootherRef.current.update(
+                  prediction.probs,
+                  meta.classes,
+                );
+                lastPredictionRef.current = {
+                  ...prediction,
+                  probs: smoothed.probs,
+                  topIndex: smoothed.topIndex,
+                  topClass: smoothed.topClass,
+                };
               })
               .catch((inferError: unknown) => {
                 console.warn("[pipeline] Emotion inference error:", inferError);
@@ -708,6 +727,10 @@ export function useAnalysisPipeline({
           headPose: faceDetected ? detection.headPose : null,
           blinkScore: faceDetected ? detection.blinkScore : null,
         });
+        if (scoreResult.activeEvent === "face_lost") {
+          emotionSmootherRef.current.reset();
+          lastPredictionRef.current = null;
+        }
 
         const sample: TimelineSample = {
           timestampMs: Date.now(),

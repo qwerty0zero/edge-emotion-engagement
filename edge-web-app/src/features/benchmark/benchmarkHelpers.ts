@@ -6,21 +6,27 @@ import {
   pluralizePl,
 } from "../report/reportHelpers";
 
-export const DEFAULT_BENCHMARK_MODEL_ID: ModelId = "mobilenetv3_small_100_int8";
+export const DEFAULT_BENCHMARK_MODEL_ID: ModelId = "mobilenetv3_small_100_fp32";
 
 export const MODEL_SIZE_MIB: Readonly<Record<ModelId, number>> = {
-  mobilenetv3_small_100_fp32: 6.08,
+  mobilenetv3_small_100_fp32: 6.07,
   mobilenetv3_small_100_fp16: 3.18,
   mobilenetv3_small_100_int8: 1.7,
-  efficientnet_b0_fp32: 15.79,
+  mobilenetv3_large_100_fp32: 16.34,
+  mobilenetv3_large_100_fp16: 8.33,
+  mobilenetv3_large_100_int8: 4.41,
+  efficientnet_b0_fp32: 15.78,
   efficientnet_b0_fp16: 8.17,
   efficientnet_b0_int8: 4.91,
 };
 
 export const BENCHMARK_SHORT_LABEL: Readonly<Record<ModelId, string>> = {
-  mobilenetv3_small_100_fp32: "MV3 FP32",
-  mobilenetv3_small_100_fp16: "MV3 FP16",
-  mobilenetv3_small_100_int8: "MV3 INT8",
+  mobilenetv3_small_100_fp32: "MV3-S FP32",
+  mobilenetv3_small_100_fp16: "MV3-S FP16",
+  mobilenetv3_small_100_int8: "MV3-S INT8",
+  mobilenetv3_large_100_fp32: "MV3-L FP32",
+  mobilenetv3_large_100_fp16: "MV3-L FP16",
+  mobilenetv3_large_100_int8: "MV3-L INT8",
   efficientnet_b0_fp32: "EffNet FP32",
   efficientnet_b0_fp16: "EffNet FP16",
   efficientnet_b0_int8: "EffNet INT8",
@@ -30,6 +36,9 @@ export const MODEL_ARCH_NAME: Readonly<Record<ModelId, string>> = {
   mobilenetv3_small_100_fp32: "MobileNetV3-Small",
   mobilenetv3_small_100_fp16: "MobileNetV3-Small",
   mobilenetv3_small_100_int8: "MobileNetV3-Small",
+  mobilenetv3_large_100_fp32: "MobileNetV3-Large",
+  mobilenetv3_large_100_fp16: "MobileNetV3-Large",
+  mobilenetv3_large_100_int8: "MobileNetV3-Large",
   efficientnet_b0_fp32: "EfficientNet-B0",
   efficientnet_b0_fp16: "EfficientNet-B0",
   efficientnet_b0_int8: "EfficientNet-B0",
@@ -117,6 +126,7 @@ export const computeQuantizationCompressionRatio = (
 ): CompressionRatioInfo | null => {
   const archOrder: readonly ModelArchitecture[] = [
     "mobilenetv3_small_100",
+    "mobilenetv3_large_100",
     "efficientnet_b0",
   ];
 
@@ -235,15 +245,26 @@ export const formatMobileMultiInspector = (
   const time = formatDurationMmSs(firstSample.elapsedMs);
   const groups: string[] = [];
 
-  const mv3 = visible.filter(
+  const mv3Small = visible.filter(
     (item) => item.architecture === "mobilenetv3_small_100",
   );
-  if (mv3.length > 0) {
-    const vals = mv3
+  if (mv3Small.length > 0) {
+    const vals = mv3Small
       .map((item) => item.samples[sampleIndex]?.scorePct)
       .filter((v): v is number => v !== undefined)
       .map((v) => `${v}%`);
-    if (vals.length > 0) groups.push(`MV3: ${vals.join("/")}`);
+    if (vals.length > 0) groups.push(`MV3-S: ${vals.join("/")}`);
+  }
+
+  const mv3Large = visible.filter(
+    (item) => item.architecture === "mobilenetv3_large_100",
+  );
+  if (mv3Large.length > 0) {
+    const vals = mv3Large
+      .map((item) => item.samples[sampleIndex]?.scorePct)
+      .filter((v): v is number => v !== undefined)
+      .map((v) => `${v}%`);
+    if (vals.length > 0) groups.push(`MV3-L: ${vals.join("/")}`);
   }
 
   const eff = visible.filter((item) => item.architecture === "efficientnet_b0");

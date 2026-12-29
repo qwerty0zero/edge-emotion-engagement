@@ -22,13 +22,7 @@ export interface EngagementStatusTheme {
 }
 
 export type EmotionClassEn =
-  | "Neutral"
-  | "Happiness"
-  | "Surprise"
-  | "Sadness"
-  | "Anger"
-  | "Fear"
-  | "Disgust";
+  "Neutral" | "Happiness" | "Surprise" | "Sadness" | "Anger";
 
 export interface EmotionTheme {
   readonly classId: number;
@@ -103,13 +97,11 @@ export const ENGAGEMENT_STATUS_THEME: Readonly<
 };
 
 export const EMOTION_THEME_LIST: readonly EmotionTheme[] = [
-  { classId: 6, en: "Neutral", pl: "Neutralny", color: "#64748B" },
-  { classId: 3, en: "Happiness", pl: "Szczęście", color: "#10B981" },
+  { classId: 4, en: "Neutral", pl: "Neutralny", color: "#64748B" },
+  { classId: 1, en: "Happiness", pl: "Szczęście", color: "#10B981" },
   { classId: 0, en: "Surprise", pl: "Zaskoczenie", color: "#0EA5E9" },
-  { classId: 4, en: "Sadness", pl: "Smutek", color: "#6366F1" },
-  { classId: 5, en: "Anger", pl: "Złość", color: "#EF4444" },
-  { classId: 1, en: "Fear", pl: "Strach", color: "#A855F7" },
-  { classId: 2, en: "Disgust", pl: "Wstręt", color: "#84CC16" },
+  { classId: 2, en: "Sadness", pl: "Smutek", color: "#6366F1" },
+  { classId: 3, en: "Anger", pl: "Złość", color: "#EF4444" },
 ];
 
 export const EMOTION_THEME_BY_EN: Readonly<
@@ -120,8 +112,6 @@ export const EMOTION_THEME_BY_EN: Readonly<
   Surprise: EMOTION_THEME_LIST[2],
   Sadness: EMOTION_THEME_LIST[3],
   Anger: EMOTION_THEME_LIST[4],
-  Fear: EMOTION_THEME_LIST[5],
-  Disgust: EMOTION_THEME_LIST[6],
 };
 
 export const EMOTION_COLOR_BY_PL: Readonly<Record<string, string>> = {
@@ -130,8 +120,6 @@ export const EMOTION_COLOR_BY_PL: Readonly<Record<string, string>> = {
   Zaskoczenie: "#0EA5E9",
   Smutek: "#6366F1",
   Złość: "#EF4444",
-  Strach: "#A855F7",
-  Wstręt: "#84CC16",
 };
 
 export const MODEL_THEME: Readonly<Record<ModelId, ModelTheme>> = {
@@ -140,8 +128,8 @@ export const MODEL_THEME: Readonly<Record<ModelId, ModelTheme>> = {
     baselineId: "mobilenetv3_small_100_fp32",
     label: "MobileNetV3-Small (FP32)",
     shortLabel: "MobileNetV3-Small FP32",
-    compactCode: "MV3 FP32",
-    sizeLabel: "6,08 MiB",
+    compactCode: "MV3-S FP32",
+    sizeLabel: "6,07 MiB",
     precision: "FP32",
     color: "#2563EB",
     lineStyle: "solid",
@@ -152,7 +140,7 @@ export const MODEL_THEME: Readonly<Record<ModelId, ModelTheme>> = {
     baselineId: "mobilenetv3_small_100_fp32",
     label: "MobileNetV3-Small (FP16)",
     shortLabel: "MobileNetV3-Small FP16",
-    compactCode: "MV3 FP16",
+    compactCode: "MV3-S FP16",
     sizeLabel: "3,18 MiB",
     precision: "FP16",
     color: "#0D9488",
@@ -164,10 +152,46 @@ export const MODEL_THEME: Readonly<Record<ModelId, ModelTheme>> = {
     baselineId: "mobilenetv3_small_100_fp32",
     label: "MobileNetV3-Small (INT8)",
     shortLabel: "MobileNetV3-Small INT8",
-    compactCode: "MV3 INT8",
+    compactCode: "MV3-S INT8",
     sizeLabel: "1,70 MiB",
     precision: "INT8",
     color: "#06B6D4",
+    lineStyle: "dashed",
+    strokeDasharray: "6 4",
+  },
+  mobilenetv3_large_100_fp32: {
+    id: "mobilenetv3_large_100_fp32",
+    baselineId: "mobilenetv3_large_100_fp32",
+    label: "MobileNetV3-Large (FP32)",
+    shortLabel: "MobileNetV3-Large FP32",
+    compactCode: "MV3-L FP32",
+    sizeLabel: "16,34 MiB",
+    precision: "FP32",
+    color: "#059669",
+    lineStyle: "solid",
+    strokeDasharray: undefined,
+  },
+  mobilenetv3_large_100_fp16: {
+    id: "mobilenetv3_large_100_fp16",
+    baselineId: "mobilenetv3_large_100_fp32",
+    label: "MobileNetV3-Large (FP16)",
+    shortLabel: "MobileNetV3-Large FP16",
+    compactCode: "MV3-L FP16",
+    sizeLabel: "8,33 MiB",
+    precision: "FP16",
+    color: "#16A34A",
+    lineStyle: "dotted",
+    strokeDasharray: "2.5 3",
+  },
+  mobilenetv3_large_100_int8: {
+    id: "mobilenetv3_large_100_int8",
+    baselineId: "mobilenetv3_large_100_fp32",
+    label: "MobileNetV3-Large (INT8)",
+    shortLabel: "MobileNetV3-Large INT8",
+    compactCode: "MV3-L INT8",
+    sizeLabel: "4,41 MiB",
+    precision: "INT8",
+    color: "#65A30D",
     lineStyle: "dashed",
     strokeDasharray: "6 4",
   },
@@ -177,7 +201,7 @@ export const MODEL_THEME: Readonly<Record<ModelId, ModelTheme>> = {
     label: "EfficientNet-B0 (FP32)",
     shortLabel: "EfficientNet-B0 FP32",
     compactCode: "EN0 FP32",
-    sizeLabel: "15,79 MiB",
+    sizeLabel: "15,78 MiB",
     precision: "FP32",
     color: "#7C3AED",
     lineStyle: "solid",
@@ -213,6 +237,9 @@ export const MODEL_ORDER: readonly ModelId[] = [
   "mobilenetv3_small_100_fp32",
   "mobilenetv3_small_100_fp16",
   "mobilenetv3_small_100_int8",
+  "mobilenetv3_large_100_fp32",
+  "mobilenetv3_large_100_fp16",
+  "mobilenetv3_large_100_int8",
   "efficientnet_b0_fp32",
   "efficientnet_b0_fp16",
   "efficientnet_b0_int8",

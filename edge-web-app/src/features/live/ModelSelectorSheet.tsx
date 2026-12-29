@@ -25,7 +25,7 @@ export interface ModelSelectorSheetProps {
   ) => void;
 }
 
-const DEFAULT_MODEL_ID: ModelId = "mobilenetv3_small_100_int8";
+const DEFAULT_MODEL_ID: ModelId = "mobilenetv3_small_100_fp32";
 
 export function ModelSelectorSheet({
   open,
@@ -71,7 +71,7 @@ export function ModelSelectorSheet({
       }
     >
       <div className="space-y-5">
-        {/* 6 model radio cards */}
+        {/* 9 model radio cards */}
         <fieldset className="space-y-2">
           <legend className="mb-2 text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
             Architektura modelu

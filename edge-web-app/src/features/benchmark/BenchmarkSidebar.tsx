@@ -261,7 +261,7 @@ export function BenchmarkSidebar({
                 </Button>
               </div>
               <p className="mt-2 text-[10px] text-slate-400">
-                Demo: RAVDESS • 7 emocji • CC BY-NC-SA 4.0
+                Demo: RAVDESS • 5 klas emocji • CC BY-NC-SA 4.0
               </p>
             </div>
           )}
@@ -310,13 +310,13 @@ export function BenchmarkSidebar({
         <div>
           <div className="mb-2 flex items-center justify-between gap-2">
             <h3 className="text-xs font-semibold text-slate-900">
-              Wybór modeli do porównania (1–6)
+              Wybór modeli do porównania (1–9)
             </h3>
           </div>
 
           <fieldset className="space-y-2" disabled={isRunning}>
             <legend className="sr-only">
-              Wybierz od 1 do 6 modeli do sekwencyjnego porównania
+              Wybierz od 1 do 9 modeli do sekwencyjnego porównania
             </legend>
             {MODEL_ORDER.map((id) => {
               const theme = MODEL_THEME[id];

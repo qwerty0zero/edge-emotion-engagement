@@ -114,13 +114,13 @@ export function EmotionBars({
   collapsible = false,
   embedded = false,
   title,
-  subtitle = "7 klas • softmax",
+  subtitle = "5 klas • softmax",
   className = "",
 }: EmotionBarsProps) {
   const resolvedDominant = resolveDominantClassId(probs, dominantClassId);
   const heading =
     title ??
-    (collapsible ? "Rozkład emocji (7 klas)" : "Rozkład emocji (na żywo)");
+    (collapsible ? "Rozkład emocji (5 klas)" : "Rozkład emocji (na żywo)");
 
   if (embedded) {
     return (

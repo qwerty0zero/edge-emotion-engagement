@@ -614,7 +614,7 @@ export function useBenchmarkRunner(
           detection !== null
             ? cropFaceToRgbBytes(
                 hiddenVideo,
-                detection.boundingBox,
+                detection.alignment,
                 modelMeta.image_size,
               )
             : null;

@@ -19,6 +19,7 @@ export function ComparisonCharts({ results }: ComparisonChartsProps) {
   if (results.length === 0) return null;
 
   const isDense = results.length > 4;
+  const isExtraDense = results.length > 6;
   const first = results[0]!;
   const backendSummary = formatBackendDisplay(
     first.actualBackend,
@@ -39,10 +40,18 @@ export function ComparisonCharts({ results }: ComparisonChartsProps) {
   const maxSizeMb = Math.max(1, ...results.map((item) => item.sizeMb));
   const maxLoadMs = Math.max(1, ...results.map((item) => item.loadMs));
 
-  const barWidthClass = isDense ? "w-4 xl:w-4.5" : "w-6";
-  const groupGapClass = isDense ? "gap-1.5" : "gap-3";
-  const pairGapClass = isDense ? "gap-1" : "gap-1.5";
-  const valueTextClass = isDense ? "text-[9.5px]" : "text-[10px]";
+  const barWidthClass = isExtraDense
+    ? "w-2.5 xl:w-3"
+    : isDense
+      ? "w-4 xl:w-4.5"
+      : "w-6";
+  const groupGapClass = isExtraDense ? "gap-1" : isDense ? "gap-1.5" : "gap-3";
+  const pairGapClass = isExtraDense ? "gap-0.5" : isDense ? "gap-1" : "gap-1.5";
+  const valueTextClass = isExtraDense
+    ? "text-[8px]"
+    : isDense
+      ? "text-[9.5px]"
+      : "text-[10px]";
 
   const renderXAxisLabel = (item: BenchmarkRunResult) => {
     const shortLabel = BENCHMARK_SHORT_LABEL[item.modelId];
@@ -57,7 +66,11 @@ export function ComparisonCharts({ results }: ComparisonChartsProps) {
       );
     }
     const archShort =
-      item.architecture === "mobilenetv3_small_100" ? "MV3" : "EffNet";
+      item.architecture === "mobilenetv3_small_100"
+        ? "MV3-S"
+        : item.architecture === "mobilenetv3_large_100"
+          ? "MV3-L"
+          : "EffNet";
     return (
       <span
         key={`lbl-${item.modelId}`}
