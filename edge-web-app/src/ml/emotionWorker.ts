@@ -2,6 +2,7 @@
 
 import type { InferenceSession } from "onnxruntime-web/wasm";
 
+import { MODEL_ASSET_VERSION } from "./modelMeta";
 import type {
   BackendProvider,
   ModelId,
@@ -199,7 +200,7 @@ const loadModel = async (
   await releaseCurrentSession();
   currentOrt = null;
 
-  const modelUrl = `/models/${modelFile}`;
+  const modelUrl = `/models/${modelFile}?v=${MODEL_ASSET_VERSION}`;
   const response = await fetch(modelUrl);
   if (!response.ok) {
     throw new Error(`Failed to fetch ${modelUrl}: HTTP ${response.status}`);
@@ -334,6 +335,12 @@ const runInference = async (
     const logitsRaw = logitsTensor.data;
     if (!(logitsRaw instanceof Float32Array)) {
       throw new Error("Expected Float32Array logits output");
+    }
+
+    if (logitsRaw.length !== currentMeta.classes.length) {
+      throw new Error(
+        `Model output mismatch: expected ${currentMeta.classes.length} logits, got ${logitsRaw.length}`,
+      );
     }
 
     for (let i = 0; i < logitsRaw.length; i += 1) {

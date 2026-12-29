@@ -27,7 +27,7 @@ export {
   OVERLAY_LANDMARK_INDICES,
   RIGHT_EYE_LANDMARK_INDICES,
 } from "./mediapipeService";
-export { loadModelMeta } from "./modelMeta";
+export { loadModelMeta, MODEL_ASSET_VERSION } from "./modelMeta";
 export {
   loadGoldenSamples,
   type ParitySuiteOptions,

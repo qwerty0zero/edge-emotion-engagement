@@ -224,7 +224,7 @@ export function ComparisonTable({
                       className={[
                         "p-3 text-right font-mono tabular-nums",
                         isDefault
-                          ? "font-semibold text-cyan-700"
+                          ? "font-semibold text-accent"
                           : "text-slate-700",
                       ].join(" ")}
                     >
@@ -287,7 +287,7 @@ export function ComparisonTable({
               padding="sm"
               className={
                 isDefault
-                  ? "border-cyan-300 bg-cyan-50/40"
+                  ? "border-blue-300 bg-accent-tint"
                   : "border-slate-200 bg-white"
               }
             >
@@ -303,7 +303,7 @@ export function ComparisonTable({
                   </span>
                 </span>
                 {isDefault ? (
-                  <Badge variant="int8" size="sm">
+                  <Badge variant="accent" size="sm">
                     Domyślny
                   </Badge>
                 ) : null}

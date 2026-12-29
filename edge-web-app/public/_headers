@@ -30,6 +30,12 @@
 /models/*
   Cache-Control: public, max-age=604800
 
+/models/model_meta.json
+  Cache-Control: public, max-age=0, must-revalidate
+
+/models/golden_samples.json
+  Cache-Control: public, max-age=0, must-revalidate
+
 /demo/*
   Cache-Control: public, max-age=604800
   Accept-Ranges: bytes

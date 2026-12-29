@@ -1,5 +1,5 @@
 import { EmotionClient } from "./emotionClient";
-import { loadModelMeta } from "./modelMeta";
+import { loadModelMeta, MODEL_ASSET_VERSION } from "./modelMeta";
 import type {
   BackendProvider,
   GoldenSamplesFile,
@@ -79,7 +79,10 @@ const argmax = (values: readonly number[]): number => {
 };
 
 export const loadGoldenSamples = async (): Promise<GoldenSamplesFile> => {
-  const res = await fetch("/models/golden_samples.json");
+  const res = await fetch(
+    `/models/golden_samples.json?v=${MODEL_ASSET_VERSION}`,
+    { cache: "no-cache" },
+  );
   if (!res.ok) {
     throw new Error(`Failed to fetch golden_samples.json: HTTP ${res.status}`);
   }

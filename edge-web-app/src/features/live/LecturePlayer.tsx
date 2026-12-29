@@ -112,7 +112,7 @@ export const DEMO_SLIDES: readonly DemoSlide[] = [
     title: "Porównanie z EfficientNet-B0",
     subtitle:
       "Większa pojemność reprezentacji kosztem wyższego czasu wnioskowania",
-    note: "FP32: 15,79 MiB → INT8: 4,91 MiB (redukcja rozmiaru o ok. 69%).",
+    note: "FP32: 15,78 MiB → INT8: 4,91 MiB (redukcja rozmiaru o ok. 69%).",
     variant: "bullets",
     bullets: [
       "Skalowanie złożone (compound scaling) równoważy głębokość, szerokość i rozdzielczość",
