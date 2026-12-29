@@ -18,36 +18,26 @@
     },
     {
       "id": 1,
-      "en": "Fear",
-      "pl": "Strach"
-    },
-    {
-      "id": 2,
-      "en": "Disgust",
-      "pl": "Wstręt"
-    },
-    {
-      "id": 3,
       "en": "Happiness",
       "pl": "Szczęście"
     },
     {
-      "id": 4,
+      "id": 2,
       "en": "Sadness",
       "pl": "Smutek"
     },
     {
-      "id": 5,
+      "id": 3,
       "en": "Anger",
       "pl": "Złość"
     },
     {
-      "id": 6,
+      "id": 4,
       "en": "Neutral",
       "pl": "Neutralny"
     }
   ],
-  "default_model": "mobilenetv3_small_100_int8",
+  "default_model": "mobilenetv3_small_100_fp32",
   "models": [
     {
       "id": "mobilenetv3_small_100_fp32",
@@ -69,6 +59,27 @@
       "label": "MobileNetV3-Small (INT8)",
       "precision": "int8",
       "file": "mobilenetv3_small_100_int8.onnx"
+    },
+    {
+      "id": "mobilenetv3_large_100_fp32",
+      "architecture": "mobilenetv3_large_100",
+      "label": "MobileNetV3-Large (FP32)",
+      "precision": "fp32",
+      "file": "mobilenetv3_large_100_fp32.onnx"
+    },
+    {
+      "id": "mobilenetv3_large_100_fp16",
+      "architecture": "mobilenetv3_large_100",
+      "label": "MobileNetV3-Large (FP16)",
+      "precision": "fp16",
+      "file": "mobilenetv3_large_100_fp16.onnx"
+    },
+    {
+      "id": "mobilenetv3_large_100_int8",
+      "architecture": "mobilenetv3_large_100",
+      "label": "MobileNetV3-Large (INT8)",
+      "precision": "int8",
+      "file": "mobilenetv3_large_100_int8.onnx"
     },
     {
       "id": "efficientnet_b0_fp32",

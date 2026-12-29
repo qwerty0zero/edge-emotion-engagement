@@ -1,8 +1,6 @@
-class_index,raw_label,class_en,class_pl,train_count,train_pct,val_count,val_pct,test_count,test_pct,total_count,total_pct,class_weight
-0,1,Surprise,Zaskoczenie,1097,10.52,193,10.48,329,10.72,1619,10.55,1.3582
-1,2,Fear,Strach,239,2.29,42,2.28,74,2.41,355,2.31,6.2343
-2,3,Disgust,Wstręt,609,5.84,108,5.87,160,5.22,877,5.72,2.4466
-3,4,Happiness,Szczęście,4056,38.89,716,38.89,1185,38.62,5957,38.84,0.3674
-4,5,Sadness,Smutek,1685,16.16,297,16.13,478,15.58,2460,16.04,0.8843
-5,6,Anger,Złość,599,5.74,106,5.76,162,5.28,867,5.65,2.4875
-6,7,Neutral,Neutralny,2145,20.57,379,20.59,680,22.16,3204,20.89,0.6946
+class_index,raf_raw_label,affectnet_label,class_en,class_pl,raf_train_count,affectnet_train_count,raf_val_count,affectnet_val_count,raf_test_count,affectnet_test_count,train_count,train_pct,val_count,val_pct,test_count,test_pct,total_count,total_pct,class_weight
+0,1,7,Surprise,Zaskoczenie,1030,2706,185,867,329,467,3736,19.21,1052,20.79,796,17.3,5584,19.18,1.0414
+1,4,4,Happiness,Szczęście,3792,2143,676,787,1185,397,5935,30.51,1463,28.91,1582,34.38,8980,30.84,0.6555
+2,5,6,Sadness,Smutek,1603,1786,290,583,478,275,3389,17.42,873,17.25,753,16.37,5015,17.22,1.148
+3,6,0,Anger,Złość,566,2192,104,692,162,379,2758,14.18,796,15.73,541,11.76,4095,14.06,1.4107
+4,7,5,Neutral,Neutralny,2035,1600,366,511,680,249,3635,18.69,877,17.33,929,20.19,5441,18.69,1.0703

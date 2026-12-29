@@ -1,0 +1,6 @@
+class_index,class_en,class_pl,precision,recall,f1,support
+0,Surprise,Zaskoczenie,0.8246,0.8329,0.8287,796
+1,Happiness,Szczęście,0.9358,0.9298,0.9328,1582
+2,Sadness,Smutek,0.8181,0.7703,0.7934,753
+3,Anger,Złość,0.8136,0.7985,0.806,541
+4,Neutral,Neutralny,0.7503,0.7955,0.7722,929

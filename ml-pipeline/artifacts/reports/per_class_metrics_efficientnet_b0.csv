@@ -1,8 +1,6 @@
 class_index,class_en,class_pl,precision,recall,f1,support
-0,Surprise,Zaskoczenie,0.783,0.8116,0.797,329
-1,Fear,Strach,0.5522,0.5,0.5248,74
-2,Disgust,Wstręt,0.5847,0.4313,0.4964,160
-3,Happiness,Szczęście,0.9257,0.9257,0.9257,1185
-4,Sadness,Smutek,0.8012,0.818,0.8095,478
-5,Anger,Złość,0.8027,0.7284,0.7638,162
-6,Neutral,Neutralny,0.7729,0.8206,0.796,680
+0,Surprise,Zaskoczenie,0.8976,0.892,0.8948,796
+1,Happiness,Szczęście,0.9587,0.9545,0.9566,1582
+2,Sadness,Smutek,0.9096,0.8685,0.8886,753
+3,Anger,Złość,0.8824,0.8872,0.8848,541
+4,Neutral,Neutralny,0.8272,0.8654,0.8459,929

@@ -1,4 +1,4 @@
-pair,path_overlap,filename_overlap,sha256_overlap
-train vs val,0,0,0
-train vs test,0,0,0
-val vs test,0,0,0
+pair_name,path_overlap,filename_overlap,sha256_overlap,dhash_overlap
+train vs val,0,817,0,0
+train vs test,0,415,0,0
+val vs test,0,141,0,0
