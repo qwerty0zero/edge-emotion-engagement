@@ -1,9 +1,8 @@
 import { readFileSync, statSync } from "node:fs";
 import { extname, resolve, sep } from "node:path";
 
-import babel from "@rolldown/plugin-babel";
 import tailwindcss from "@tailwindcss/vite";
-import react, { reactCompilerPreset } from "@vitejs/plugin-react";
+import react from "@vitejs/plugin-react";
 import { defaultClientConditions, defineConfig, type Plugin } from "vite";
 
 const CONTENT_SECURITY_POLICY =
@@ -86,10 +85,7 @@ const servePublicRuntimeAssets = (): Plugin => ({
 export default defineConfig({
   plugins: [
     servePublicRuntimeAssets(),
-    babel({
-      presets: [reactCompilerPreset()],
-    }),
-    react(),
+    react({ compiler: true }),
     tailwindcss(),
   ],
   resolve: {
